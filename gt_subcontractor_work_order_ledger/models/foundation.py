@@ -17,7 +17,8 @@ class Company(models.Model):
         # Install/upgrade or just-created companies only. Never create on first use.
         sequences = self.env["ir.sequence"].sudo().with_context({})
         for company in self or self.with_context(active_test=False).search([]):
-            for code, prefix in (("gt.swol.contract", "SC"), ("gt.swol.work.order", "WO")):
+            for code, prefix in (("gt.swol.contract", "SC"), ("gt.swol.work.order", "WO"),
+                                 ("gt.swol.certificate", "CERT"), ("gt.swol.correction", "CORR")):
                 if not sequences.with_context(active_test=False).search_count([
                     ("company_id", "=", company.id), ("code", "=", code)
                 ]):
@@ -35,6 +36,12 @@ class Scope(models.AbstractModel):
     notes = fields.Text()
     _fixed = frozenset()
     _derived = frozenset()
+
+    def _guard_scope(self):
+        contracts = self if self._name == "gt.swol.contract" else self.contract_id
+        contracts._lock_scope()
+        if any(contracts.mapped("prepared")):
+            raise ValidationError(_("Unprepare the scope before making commercial changes."))
 
     def _require_role(self, role):
         if not self.env.su and not self.env.user.has_group(MODULE + "group_" + role):
@@ -66,11 +73,13 @@ class Scope(models.AbstractModel):
             if self._derived.intersection(vals) or vals.get("state", "draft") != "draft" or not vals.get("active", True):
                 raise ValidationError(_("Create an active draft without overriding derived fields."))
         records = super().create(vals_list)
+        records._guard_scope()
         records._validate()
         return records
 
     def write(self, vals):
         self.check_access("write")
+        self._guard_scope()
         if set(vals) == {"active"}:
             self._require_role("manager")
             if any(getattr(r, "state", None) != "cancel" for r in self):
@@ -88,6 +97,7 @@ class Scope(models.AbstractModel):
     def _unlink_only_unused(self):
         self._require_role("officer")
         self._editable()
+        self._guard_scope()
         self._check_unused()
 
     def _check_unused(self):
@@ -138,6 +148,7 @@ class Header(models.AbstractModel):
         self.check_access("write")
         self._require_role("manager")
         self._editable()
+        self._guard_scope()
         self._check_cancel()
         return super(Scope, self).write({"state": "cancel"})
 

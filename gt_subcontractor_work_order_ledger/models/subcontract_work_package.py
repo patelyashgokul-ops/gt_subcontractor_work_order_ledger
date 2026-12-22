@@ -104,6 +104,7 @@ class WorkPackage(models.Model):
     def action_refresh(self):
         self.check_access("write")
         self._require_role("officer")
+        self._guard_scope()
         self._editable()
         for rec in self:
             rec.contract_id._check_source()
