@@ -68,3 +68,14 @@ class TestPackage(LedgerCase):
         self.package(o, package_code="B", purchase_line_id=second.id)
         self.money(o.amount_untaxed, 2.02)
         self.money(c.contract_amount_untaxed, 2.02)
+
+    def test_tax_and_display(self):
+        self.po.document_tax_mode = "tax_included"
+        with self.assertRaises(ValidationError):
+            self.contract()
+        self.po.document_tax_mode = "tax_excluded"
+        section = self.env["purchase.order.line"].create(dict(
+            order_id=self.po.id, name="Heading", display_type="line_section"))
+        order = self.order(self.contract())
+        with self.assertRaises(ValidationError):
+            self.package(order, purchase_line_id=section.id)

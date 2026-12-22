@@ -54,7 +54,8 @@ class WorkPackage(models.Model):
         if (not math.isfinite(qty * price) or line.uom_id.compare(qty, 0) <= 0
                 or price <= 0 or contract.currency_id.is_zero(qty * price)):
             raise ValidationError(_("%s needs a finite positive quantity, rate and rounded value.", line.name or line.id))
-        if line.discount or any(t.price_include for t in line.tax_ids.flatten_taxes_hierarchy()):
+        if (line.discount or line.document_tax_mode == "tax_included" or any(
+                tax._is_price_included(line.document_tax_mode) for tax in line.tax_ids.flatten_taxes_hierarchy())):
             raise ValidationError(_("Remove discounts and included taxes from %s.", line.name or line.id))
         return dict(product_id=product.id, uom_id=line.uom_id.id, contracted_qty=qty, agreed_rate=price)
 

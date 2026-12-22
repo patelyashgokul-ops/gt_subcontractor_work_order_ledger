@@ -1,3 +1,5 @@
+from odoo import Command, fields
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import ValidationError
 
 from .common import LedgerCase
@@ -37,3 +39,20 @@ class TestContract(LedgerCase):
         self.quantity(po.order_line.qty_invoiced, 0)
         self.assertEqual(po.order_line._prepare_account_move_line()["purchase_line_id"], po.order_line.id)
         self.assertFalse(po.invoice_ids)
+
+
+class TestNativeBilling(AccountTestInvoicingCommon):
+    def test_unrelated_posting(self):
+        self.product_a.purchase_method = "purchase"
+        po = self.env["purchase.order"].create(dict(
+            partner_id=self.partner_a.id,
+            order_line=[Command.create(dict(product_id=self.product_a.id, product_qty=2,
+                                            uom_id=self.product_a.uom_id.id, price_unit=50))]))
+        po.button_confirm()
+        po.action_create_invoice()
+        bill = po.invoice_ids
+        self.assertEqual(bill.state, "draft")
+        bill.invoice_date = fields.Date.today()
+        bill.action_post()
+        self.assertEqual(bill.state, "posted")
+        self.assertEqual(po.order_line.qty_invoiced, 2)
