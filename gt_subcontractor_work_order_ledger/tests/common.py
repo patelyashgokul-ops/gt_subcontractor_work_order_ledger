@@ -28,6 +28,8 @@ class LedgerCase(TransactionCase):
 
     @classmethod
     def make_company(cls, name):
+        if cls.env["res.company"].search_count([("name", "=", name)]):
+            name += " (test)"
         return cls.env["res.company"].create(dict(name=name, currency_id=cls.inr.id))
 
     @classmethod

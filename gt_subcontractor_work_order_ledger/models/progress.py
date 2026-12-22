@@ -22,6 +22,7 @@ def serialize(records):
 class Progress(models.AbstractModel):
     _inherit = "gt.swol.scope"
 
+    currency_id = fields.Many2one("res.currency")
     certified_amount_untaxed = fields.Monetary(compute="_progress")
     remaining_work_amount = fields.Monetary(compute="_progress")
     completion_percentage = fields.Float(compute="_progress")
