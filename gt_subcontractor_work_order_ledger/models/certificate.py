@@ -71,6 +71,8 @@ class Certificate(models.Model):
     state = fields.Selection([(s, s.title()) for s in ("draft", "submitted", "certified", "rejected", "cancelled")],
                              required=True, readonly=True, tracking=True, index=True)
     line_ids = fields.One2many("gt.swol.certificate.line", "certificate_id")
+    can_review = fields.Boolean(compute="_permissions")
+    can_edit = fields.Boolean(compute="_permissions")
     line_count = fields.Integer(compute="_totals")
     evidence_count = fields.Integer(compute="_totals")
     certificate_amount_untaxed = fields.Monetary(compute="_totals")
@@ -89,6 +91,17 @@ class Certificate(models.Model):
         defaults = {"state": "draft", "name": _("New"), "prepared_by_id": self.env.uid}
         values.update({key: value for key, value in defaults.items() if key in names})
         return values
+
+    @api.depends_context("uid")
+    @api.depends("state", "prepared_by_id", "submitted_by_id", "corrected_certificate_id")
+    def _permissions(self):
+        user = self.env.user
+        manager = user.has_group(MODULE + "group_manager")
+        engineer = user.has_group(MODULE + "group_engineer")
+        for c in self:
+            c.can_review = manager and c.state == "submitted" and c.submitted_by_id != user
+            c.can_edit = (c.state == "draft" and c.prepared_by_id == user
+                          and (manager if c.corrected_certificate_id else engineer))
 
     @api.depends("line_ids.certified_delta_amount", "line_ids.evidence_ids")
     def _totals(self):

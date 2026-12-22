@@ -117,6 +117,8 @@ class TestCertificate(LedgerCase):
         self.denied(c.with_context(force=True).write, {"state": "certified"})
         r = self.review(c)
         self.assertTrue(r.review_activity_id)
+        self.assertTrue(r.can_review)
+        self.assertFalse(c.can_edit or c.can_review)
         self.denied(c.action_certify)
         self.denied(r.line_ids.write, {"cumulative_measured_qty": 50})
         with self.assertRaises(ValidationError):
@@ -190,6 +192,9 @@ class TestCertificate(LedgerCase):
             hidden = self.allowed(rec, auditor, self.other)
             self.assertFalse(hidden.search_count([("id", "in", rec.ids)]))
             self.denied(hidden.read, ["create_date"])
+        hidden = self.allowed(c, auditor, self.other)
+        self.assertFalse(hidden._read_group([("id", "=", c.id)], ["company_id"], ["__count"]))
+        self.denied(hidden.export_data, ["name"])
         self.assertTrue(a.line_ids.evidence_ids.document.content)
         accountant = self.allowed(c, self.user("accountant"))
         self.denied(accountant.read, ["name"])

@@ -56,6 +56,8 @@
           <field name="state" widget="statusbar" statusbar_visible="draft,submitted,certified"/>
         </header>
         <sheet>
+          <field name="can_edit" invisible="1"/>
+          <field name="can_review" invisible="1"/>
           <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
           <h1>
             <span invisible="id">New measurement</span>
@@ -73,11 +75,11 @@
             </group>
             <group string="Measurement">
               <field name="external_reference" readonly="id" placeholder="Site document reference"/>
-              <field name="measurement_date" readonly="id and state != 'draft'"/>
-              <field name="period_start" readonly="id and state != 'draft'"/>
-              <field name="period_end" readonly="id and state != 'draft'"/>
-              <field name="reviewer_id" readonly="id and state != 'draft'" options="{'no_create':True}"/>
-              <field name="correction_reason" invisible="not corrected_certificate_id" readonly="id and state != 'draft'"/>
+              <field name="measurement_date" readonly="id and not can_edit"/>
+              <field name="period_start" readonly="id and not can_edit"/>
+              <field name="period_end" readonly="id and not can_edit"/>
+              <field name="reviewer_id" readonly="id and not can_edit" options="{'no_create':True}"/>
+              <field name="correction_reason" invisible="not corrected_certificate_id" readonly="id and not can_edit"/>
               <field name="line_count"/>
               <field name="evidence_count"/>
               <field name="certificate_amount_untaxed"/>
@@ -86,7 +88,7 @@
           <notebook>
             <page string="Measurements and Evidence">
               <p>Open each package to attach supporting files. Red rows require withdrawal and resubmission.</p>
-              <field name="line_ids" readonly="id and state not in ('draft','submitted')">
+              <field name="line_ids" readonly="id and not (can_review or can_edit)">
                 <list decoration-danger="stale" delete="false">
                   <field name="stale" column_invisible="1"/>
                   <field name="work_package_id" string="Package"/>
@@ -134,8 +136,8 @@
                   </field>
                 </form>
               </field>
-              <field name="notes" readonly="id and state != 'draft'" placeholder="Site notes"/>
-              <field name="rejection_reason" readonly="state != 'submitted'" placeholder="Reason for rejection" invisible="state not in ('submitted','rejected')"/>
+              <field name="notes" readonly="id and not can_edit" placeholder="Site notes"/>
+              <field name="rejection_reason" readonly="not can_review" placeholder="Reason for rejection" invisible="not can_review and not rejection_reason"/>
             </page>
             <page string="Audit and Corrections">
               <group>
