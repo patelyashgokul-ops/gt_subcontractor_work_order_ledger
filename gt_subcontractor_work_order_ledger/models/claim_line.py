@@ -109,7 +109,7 @@ class ClaimLine(models.Model):
                 l.claim_id._guard("draft", "accountant")
                 l._check_input(l.claim_id, l.work_package_id, vals.get("requested_qty", l.requested_qty),
                                vals.get("requested_rate", l.requested_rate))
-                vals = dict(vals)
+
         if set(vals) != {"reviewer_notes"}:
             vals = dict(vals, preview=False, validation_status=False, baseline=False)
         return super().write(vals)
@@ -139,7 +139,7 @@ class ClaimLine(models.Model):
         remaining, value = self.requested_qty, self.contractual_amount
         for s in sources:
             take = min(remaining, s.available_source_qty)
-            if not take:
+            if take <= 0:
                 continue
             remaining = unit.round(remaining - take)
             part = min(value, currency.round(take * p.agreed_rate)) if remaining else value
@@ -163,3 +163,4 @@ class ClaimLine(models.Model):
             if self.baseline != snap and not issues:
                 issues["Stale preview"] = 0
         return snap, "\n".join(details), issues
+

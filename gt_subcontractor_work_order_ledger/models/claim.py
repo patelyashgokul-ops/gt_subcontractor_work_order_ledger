@@ -63,6 +63,7 @@ class Claim(models.Model):
     _number = models.Constraint("UNIQUE(company_id,name)", "Duplicate claim number.")
     _supplier = models.Constraint("UNIQUE(company_id,contract_id,normalized_claim_reference)", "Duplicate supplier reference.")
 
+    @api.depends_context("uid")
     @api.depends("line_ids.requested_amount", "line_ids.approved_amount", "allocation_ids.reservation_state",
                  "allocation_ids.released_amount", "exception_ids.state", "evidence_ids")
     def _totals(self):
@@ -70,7 +71,7 @@ class Claim(models.Model):
             c.line_count = len(c.line_ids)
             c.allocation_count = len(c.allocation_ids)
             c.exception_count = len(c.exception_ids.filtered(lambda e: e.state == "open"))
-            c.evidence_count = len(c.evidence_ids)
+            c.evidence_count = len(c.evidence_ids) if self.env["gt.swol.claim.evidence"].has_access("read") else 0
             c.requested_amount = sum(c.line_ids.mapped("requested_amount"))
             c.approved_amount = sum(c.line_ids.mapped("approved_amount"))
             c.released_amount = sum(c.allocation_ids.mapped("released_amount"))
@@ -90,7 +91,9 @@ class Claim(models.Model):
     def create(self, vals_list):
         self.check_access("create")
         self._role("accountant")
-        contracts = self.env["gt.swol.contract"].browse([v.get("contract_id") for v in vals_list])
+        if any(not v.get("contract_id") for v in vals_list):
+            raise ValidationError(_("Select a prepared subcontract."))
+        contracts = self.env["gt.swol.contract"].browse([v["contract_id"] for v in vals_list])
         contracts._lock_scope()
         batch, seen = [], set()
         for v, c in zip(vals_list, contracts):
@@ -319,4 +322,5 @@ class Claim(models.Model):
         self._close_issues(self.exception_ids.filtered(lambda e: e.state == "open"), _("Cancelled"), "superseded")
         return self._change("cancelled", _("Cancelled. %s", self.cancellation_reason),
                             cancelled_by_id=self.env.uid, cancelled_at=fields.Datetime.now())
+
 
