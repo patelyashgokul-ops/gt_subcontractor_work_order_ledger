@@ -1,0 +1,2 @@
+from . import test_contract, test_work_order, test_work_package
+from . import test_security, test_multi_company

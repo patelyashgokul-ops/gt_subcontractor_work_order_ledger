@@ -18,6 +18,7 @@ class LedgerCase(TransactionCase):
         cls.project = cls.make_project(cls.company)
         cls.vendor = cls.make_vendor()
         cls.unit = cls.env.ref("uom.product_uom_square_foot")
+        cls.unit.active = True
         cls.service = cls.make_service()
         cls.po = cls.make_po()
         cls.line = cls.po.order_line

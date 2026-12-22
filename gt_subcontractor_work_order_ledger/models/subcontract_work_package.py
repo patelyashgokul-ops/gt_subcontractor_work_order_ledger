@@ -49,13 +49,13 @@ class WorkPackage(models.Model):
         product.check_access("read")
         if (product.type != "service" or product.company_id and product.company_id != contract.company_id
                 or not line.uom_id or line.uom_id not in line.allowed_uom_ids):
-            raise ValidationError(_("%s requires a service with a valid purchase unit.", line.display_name))
+            raise ValidationError(_("%s requires a service with a valid purchase unit.", line.name or line.id))
         qty, price = line.product_qty, line.price_unit
         if (not math.isfinite(qty * price) or line.uom_id.compare(qty, 0) <= 0
                 or price <= 0 or contract.currency_id.is_zero(qty * price)):
-            raise ValidationError(_("%s needs a finite positive quantity, rate and rounded value.", line.display_name))
+            raise ValidationError(_("%s needs a finite positive quantity, rate and rounded value.", line.name or line.id))
         if line.discount or any(t.price_include for t in line.tax_ids.flatten_taxes_hierarchy()):
-            raise ValidationError(_("Remove discounts and included taxes from %s.", line.display_name))
+            raise ValidationError(_("Remove discounts and included taxes from %s.", line.name or line.id))
         return dict(product_id=product.id, uom_id=line.uom_id.id, contracted_qty=qty, agreed_rate=price)
 
     @api.onchange("purchase_line_id")
@@ -74,7 +74,7 @@ class WorkPackage(models.Model):
             line = self.env["purchase.order.line"].browse(vals.get("purchase_line_id"))
             snapshot = self._snapshot(line, order.contract_id)
             if any(vals.get(k, v) != v for k, v in snapshot.items()):
-                raise ValidationError(_("Use the exact commercial values of %s.", line.display_name))
+                raise ValidationError(_("Use the exact commercial values of %s.", line.name or line.id))
             code = (vals.get("package_code") or "").strip()
             if self.search_count(["|", ("purchase_line_id", "=", line.id), "&",
                                   ("contract_id", "=", order.contract_id.id), ("package_code", "=", code)]):
