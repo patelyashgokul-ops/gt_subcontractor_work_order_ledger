@@ -28,7 +28,11 @@ class TestCompanies(LedgerCase):
             self.assertEqual(visible.swol_contract_count, 1)
             self.assertEqual(visible.action_swol_contracts()["domain"][0][2], c.ids)
             self.denied(self.allowed(rec, user, self.other).action_swol_contracts)
+        sequence = self.env["ir.sequence"].search([
+            ("code", "=", self.Contract._name), ("company_id", "=", self.other.id)])
+        expected = sequence.get_next_char(sequence.number_next_actual)
         second = self.contract(company_id=self.other.id, project_id=self.make_project(self.other).id,
                                purchase_order_id=self.make_po(self.other).id)
-        self.assertEqual(second.name, c.name)
+        self.assertEqual(second.name, expected)
         self.money(self.allowed(second, user, self.other).contract_amount_untaxed, 0)
+

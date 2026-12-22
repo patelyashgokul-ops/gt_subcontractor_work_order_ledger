@@ -101,7 +101,8 @@ class Contract(models.Model):
                  "purchase_order_id.order_line.product_qty", "purchase_order_id.order_line.price_unit",
                  "purchase_order_id.order_line.discount", "purchase_order_id.order_line.tax_ids",
                  "purchase_order_id.order_line.product_id", "purchase_order_id.order_line.uom_id",
-                 "project_id.company_id")
+                 "purchase_order_id.document_tax_mode", "work_order_ids.package_ids.package_code",
+                 "work_order_ids.package_ids.product_id", "work_order_ids.package_ids.uom_id", "project_id.company_id")
     def _status(self):
         for rec in self:
             if not rec.id or rec.state != "draft":

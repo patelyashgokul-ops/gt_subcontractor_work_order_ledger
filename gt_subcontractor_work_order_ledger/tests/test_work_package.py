@@ -75,7 +75,25 @@ class TestPackage(LedgerCase):
             self.contract()
         self.po.document_tax_mode = "tax_excluded"
         section = self.env["purchase.order.line"].create(dict(
-            order_id=self.po.id, name="Heading", display_type="line_section"))
+            order_id=self.po.id, name="Heading", product_qty=0, display_type="line_section"))
         order = self.order(self.contract())
         with self.assertRaises(ValidationError):
             self.package(order, purchase_line_id=section.id)
+
+    def test_form_entry(self):
+        from odoo.tests import Form
+
+        agreement = Form(self.Contract)
+        agreement.purchase_order_id = self.po
+        agreement.project_id = self.project
+        c = agreement.save()
+        order = Form(self.Order)
+        order.contract_id = c
+        order.title = "Tower A Flooring"
+        package = Form(self.Package)
+        package.work_order_id = order.save()
+        package.name = "Flooring"
+        package.package_code = "A3"
+        package.purchase_line_id = self.line
+        self.money(package.save().amount_untaxed, 1200000)
+        self.money(c.contract_amount_untaxed, 1200000)

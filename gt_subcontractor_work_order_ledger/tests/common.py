@@ -76,7 +76,7 @@ class LedgerCase(TransactionCase):
         groups = MODULE + "group_" + role if role else "base.group_user"
         if native:
             groups += ",purchase.group_purchase_user,project.group_project_user"
-        return new_test_user(self.env, login="test_swol_" + role, groups=groups,
+        return new_test_user(self.env, context={"no_reset_password": True}, login="test_swol_" + role, groups=groups,
                              company_id=self.company.id, company_ids=[Command.set([self.company.id, self.other.id])])
 
     def allowed(self, record, user, company=None):
