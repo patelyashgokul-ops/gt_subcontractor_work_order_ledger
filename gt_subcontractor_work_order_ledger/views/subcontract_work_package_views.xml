@@ -26,17 +26,22 @@
     <field name="arch" type="xml">
       <form duplicate="false">
         <header>
-          <button name="action_refresh" type="object" string="Refresh Purchase Values" class="btn-primary" groups="gt_subcontractor_work_order_ledger.group_officer" invisible="not id or parent_state == 'cancel'" confirm="Replace this snapshot with current purchase values?"/>
+          <button name="action_refresh" type="object" string="Refresh Purchase Values" class="btn-primary" groups="gt_subcontractor_work_order_ledger.group_officer" invisible="prepared or not id or parent_state == 'cancel'" confirm="Replace this snapshot with current purchase values?"/>
           <field name="parent_state" widget="statusbar"/>
         </header>
         <sheet>
-          <div class="alert alert-info" role="alert">Development preview · Draft planning only. Billing is unrestricted.</div>
+          <div name="button_box" class="oe_button_box">
+            <button type="object" name="action_history" icon="fa-history" class="oe_stat_button" invisible="not id">
+              <field name="certificate_count" widget="statinfo" string="Certifications"/>
+            </button>
+          </div>
+          <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
           <div class="oe_title">
             <h1>
-              <field name="name" placeholder="Scope name" readonly="parent_state == 'cancel'"/>
+              <field name="name" placeholder="Scope name" readonly="prepared or parent_state == 'cancel'"/>
             </h1>
           </div>
-          <group readonly="parent_state == 'cancel'">
+          <group readonly="prepared or parent_state == 'cancel'">
             <group string="Commercial Scope">
               <field name="company_id" readonly="True" groups="base.group_multi_company"/>
               <field name="work_order_id" readonly="id" domain="[('state','=','draft')]"/>
@@ -59,12 +64,18 @@
           </group>
           <notebook>
             <page string="Details" name="details">
-              <group readonly="parent_state == 'cancel'">
+              <group readonly="prepared or parent_state == 'cancel'">
                 <field name="description"/>
                 <field name="notes"/>
               </group>
             </page>
           </notebook>
+          <group string="Certification Progress" invisible="not id" col="4">
+            <field name="prepared"/><field name="pending_certificate_count"/>
+            <field name="certified_amount_untaxed"/><field name="remaining_work_amount"/>
+            <field name="completion_percentage" widget="progressbar"/>
+            <field name="effective_certified_qty"/><field name="remaining_work_qty"/><field name="last_certification_date"/><field name="certification_version"/>
+          </group>
         </sheet>
       </form>
     </field>

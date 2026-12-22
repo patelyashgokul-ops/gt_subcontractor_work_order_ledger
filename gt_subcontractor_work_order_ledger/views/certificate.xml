@@ -1,1 +1,194 @@
-<odoo/>
+<odoo>
+  <record id="certificate_list" model="ir.ui.view">
+    <field name="name">gt.swol.certificate.certificate_list</field>
+    <field name="model">gt.swol.certificate</field>
+    <field name="arch" type="xml">
+      <list decoration-muted="state == 'cancelled'" decoration-success="state == 'certified'">
+          <field name="name"/>
+          <field name="certificate_type"/>
+          <field name="contract_id"/>
+          <field name="work_order_id"/>
+          <field name="vendor_id"/>
+          <field name="external_reference"/>
+          <field name="measurement_date"/>
+          <field name="reviewer_id"/>
+          <field name="currency_id"/>
+          <field name="certificate_amount_untaxed"/>
+          <field name="state" widget="badge"/>
+      </list>
+    </field>
+  </record>
+  <record id="certificate_search" model="ir.ui.view">
+    <field name="name">gt.swol.certificate.certificate_search</field>
+    <field name="model">gt.swol.certificate</field>
+    <field name="arch" type="xml">
+      <search>
+          <field name="name"/>
+          <field name="external_reference"/>
+          <field name="contract_id"/>
+          <field name="work_order_id"/>
+          <field name="vendor_id"/>
+          <field name="project_id"/>
+          <field name="reviewer_id"/>
+          <filter name="pending" string="Pending" domain="[('state','=','submitted')]"/>
+          <filter name="approved" string="Certified" domain="[('state','=','certified')]"/>
+          <separator/>
+          <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
+          <group><filter name="project" string="Project" context="{'group_by':'project_id'}"/></group>
+      </search>
+    </field>
+  </record>
+  <record id="certificate_form" model="ir.ui.view">
+    <field name="name">gt.swol.certificate.certificate_form</field>
+    <field name="model">gt.swol.certificate</field>
+    <field name="arch" type="xml">
+      <form duplicate="false" delete="false">
+        <header>
+          <button name="action_submit" type="object" string="Submit" groups="gt_subcontractor_work_order_ledger.group_engineer,gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'draft' or prepared_by_id != uid"/>
+          <button name="action_withdraw" type="object" string="Withdraw" groups="gt_subcontractor_work_order_ledger.group_engineer,gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'submitted' or prepared_by_id != uid"/>
+          <button name="action_reset_rejected_to_draft" type="object" string="Revise" groups="gt_subcontractor_work_order_ledger.group_engineer,gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'rejected' or prepared_by_id != uid"/>
+          <button name="action_cancel" type="object" string="Cancel" groups="gt_subcontractor_work_order_ledger.group_engineer,gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state not in ('draft','rejected') or prepared_by_id != uid"/>
+          <button name="action_certify" type="object" string="Certify" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'submitted' or submitted_by_id == uid"/>
+          <button name="action_reject" type="object" string="Reject" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'submitted' or submitted_by_id == uid"/>
+          <button name="action_create_correction" type="object" string="Create Correction" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'certified'"/>
+          <field name="state" widget="statusbar" statusbar_visible="draft,submitted,certified"/>
+        </header>
+        <sheet>
+          <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
+          <h1><field name="name" placeholder="New measurement"/></h1>
+          <group>
+            <group string="Scope">
+              <field name="contract_id" force_save="1" readonly="id or corrected_certificate_id" domain="[('prepared','=',True)]"/>
+              <field name="work_order_id" force_save="1" readonly="id or corrected_certificate_id" domain="[('contract_id','=',contract_id),('state','=','draft')]"/>
+              <field name="corrected_certificate_id" readonly="1" force_save="1" invisible="not corrected_certificate_id"/>
+              <field name="project_id"/>
+          <field name="vendor_id"/>
+          <field name="company_id"/>
+          <field name="currency_id"/>
+            </group>
+            <group string="Measurement">
+              <field name="external_reference" readonly="id"/>
+              <group col="2" colspan="2" readonly="id and state != 'draft'">
+                <field name="measurement_date"/>
+          <field name="period_start"/>
+          <field name="period_end"/>
+          <field name="reviewer_id"/>
+                <field name="correction_reason" invisible="not corrected_certificate_id"/>
+              </group>
+              <field name="line_count"/>
+          <field name="evidence_count"/>
+          <field name="certificate_amount_untaxed"/>
+            </group>
+          </group>
+          <notebook>
+            <page string="Measurements and Evidence">
+              <p>Open each package to attach supporting files. Red rows require withdrawal and resubmission.</p>
+              <field name="line_ids" readonly="id and state not in ('draft','submitted')">
+                <list decoration-danger="stale" delete="false">
+                  <field name="stale" column_invisible="1"/>
+                  <field name="work_package_id"/>
+          <field name="measurement_reference"/>
+          <field name="contracted_qty"/>
+          <field name="previous_certified_qty"/>
+          <field name="cumulative_measured_qty"/>
+          <field name="incremental_measured_qty"/>
+          <field name="approved_cumulative_qty"/>
+          <field name="certified_delta_qty"/>
+          <field name="uom_id"/>
+          <field name="agreed_rate"/>
+          <field name="certified_delta_amount"/>
+          <field name="remaining_contract_qty"/>
+                </list>
+                <form delete="false">
+                  <group>
+                    <group readonly="parent.state == 'submitted'">
+                      <field name="work_package_id" readonly="id" domain="[('work_order_id','=',parent.work_order_id)]"/>
+                      <field name="measurement_reference" readonly="id"/>
+                      <field name="measurement_location"/>
+          <field name="measurement_method"/>
+          <field name="cumulative_measured_qty"/>
+          <field name="engineer_notes"/>
+                    </group>
+                    <group>
+                      <field name="contracted_qty"/>
+          <field name="previous_certified_qty"/>
+          <field name="incremental_measured_qty"/>
+          <field name="remaining_contract_qty"/>
+          <field name="uom_id"/>
+          <field name="agreed_rate"/>
+                      <field name="approved_cumulative_qty" readonly="state != 'submitted'" groups="gt_subcontractor_work_order_ledger.group_manager"/>
+                      <field name="reviewer_notes" readonly="state != 'submitted'" groups="gt_subcontractor_work_order_ledger.group_manager"/>
+                      <field name="state"/>
+          <field name="certified_delta_qty"/>
+          <field name="certified_delta_amount"/>
+                    </group>
+                  </group>
+                  <field name="evidence_ids" readonly="parent.state == 'submitted'">
+                    <list editable="bottom" delete="false">
+                      <field name="document" readonly="id"/>
+                      <field name="digest" optional="hide"/>
+                    </list>
+                  </field>
+                </form>
+              </field>
+              <field name="notes" readonly="id and state != 'draft'" placeholder="Site notes"/>
+              <field name="rejection_reason" readonly="state != 'submitted'" placeholder="Reason for rejection"/>
+            </page>
+            <page string="Audit and Corrections">
+              <group><field name="prepared_by_id"/>
+          <field name="submitted_by_id"/>
+          <field name="submission_date"/>
+          <field name="approved_by_id"/>
+          <field name="approval_date"/>
+          <field name="rejected_by_id"/>
+          <field name="rejection_date"/></group>
+              <field name="correction_ids" readonly="1"/>
+            </page>
+          </notebook>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+  <record id="event_list" model="ir.ui.view">
+    <field name="name">gt.swol.certificate.line.event_list</field>
+    <field name="model">gt.swol.certificate.line</field>
+    <field name="arch" type="xml">
+      <list create="false" edit="false" delete="false" decoration-danger="certified_delta_qty &lt; 0">
+          <field name="work_package_id"/>
+          <field name="certification_sequence"/>
+          <field name="certificate_id"/>
+          <field name="certificate_type"/>
+          <field name="measurement_date"/>
+          <field name="approval_date"/>
+          <field name="previous_certified_qty"/>
+          <field name="approved_cumulative_qty"/>
+          <field name="certified_delta_qty"/>
+          <field name="certified_delta_amount"/>
+          <field name="approved_by_id"/>
+      </list>
+    </field>
+  </record>
+  <menuitem id="certifications" name="Certifications" parent="menu_ledger" sequence="20"/>
+  <record id="action_certificate" model="ir.actions.act_window">
+    <field name="name">Completion Certificates</field>
+    <field name="res_model">gt.swol.certificate</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[]</field>
+  </record>
+  <menuitem id="menu_certificate" parent="certifications" action="action_certificate" sequence="1"/>
+  <record id="action_pending" model="ir.actions.act_window">
+    <field name="name">Pending Certification</field>
+    <field name="res_model">gt.swol.certificate</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[('state','=','submitted')]</field>
+  </record>
+  <menuitem id="menu_pending" parent="certifications" action="action_pending" sequence="2"/>
+  <record id="action_correction" model="ir.actions.act_window">
+    <field name="name">Certification Corrections</field>
+    <field name="res_model">gt.swol.certificate</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[('certificate_type','=','correction')]</field>
+  </record>
+  <menuitem id="menu_correction" parent="certifications" action="action_correction" sequence="3"/>
+</odoo>

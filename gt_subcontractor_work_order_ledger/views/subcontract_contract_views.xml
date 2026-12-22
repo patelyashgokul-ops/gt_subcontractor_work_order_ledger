@@ -24,12 +24,19 @@
     <field name="arch" type="xml">
       <form duplicate="false">
         <header>
-          <button name="action_review" type="object" string="Check Draft" class="btn-primary" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'draft'"/>
-          <button name="action_cancel" type="object" string="Cancel Draft" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'draft'" confirm="Cancel permanently and retain the source identity?"/>
+          <button name="action_prepare" type="object" string="Prepare Scope" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or prepared or state != 'draft'"/>
+          <button name="action_unprepare" type="object" string="Unprepare" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not prepared"/>
+          <button name="action_review" type="object" string="Check Draft" class="btn-primary" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="prepared or not id or state != 'draft'"/>
+          <button name="action_cancel" type="object" string="Cancel Draft" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="prepared or not id or state != 'draft'" confirm="Cancel permanently and retain the source identity?"/>
           <field name="state" widget="statusbar"/>
         </header>
         <sheet>
-          <div class="alert alert-info" role="alert">Development preview · Draft planning only. Billing is unrestricted.</div>
+          <div name="button_box" class="oe_button_box">
+            <button type="object" name="action_history" icon="fa-history" class="oe_stat_button" invisible="not id">
+              <field name="certificate_count" widget="statinfo" string="Certifications"/>
+            </button>
+          </div>
+          <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
           <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
           <field name="active" invisible="1"/>
           <div class="oe_title">
@@ -38,7 +45,7 @@
               <field name="name" placeholder="New draft" invisible="not id"/>
             </h1>
           </div>
-          <group readonly="state == 'cancel'">
+          <group readonly="prepared or state == 'cancel'">
             <group string="Commercial Scope">
               <field name="company_id" readonly="id" groups="base.group_multi_company"/>
               <field name="purchase_order_id" readonly="id" domain="[('state','=','purchase'),('company_id','=',company_id)]"/>
@@ -60,7 +67,7 @@
           </group>
           <notebook>
             <page string="Work Orders" name="scope">
-              <field name="work_order_ids" readonly="state == 'cancel' or not id">
+              <field name="work_order_ids" readonly="prepared or state == 'cancel' or not id">
                 <list>
                   <field name="currency_id" column_invisible="True"/>
                   <field name="name"/>
@@ -73,12 +80,18 @@
               </field>
             </page>
             <page string="Details" name="details">
-              <group readonly="state == 'cancel'">
+              <group readonly="prepared or state == 'cancel'">
                 <field name="description"/>
                 <field name="notes"/>
               </group>
             </page>
           </notebook>
+          <group string="Certification Progress" invisible="not id" col="4">
+            <field name="prepared"/><field name="pending_certificate_count"/>
+            <field name="certified_amount_untaxed"/><field name="remaining_work_amount"/>
+            <field name="completion_percentage" widget="progressbar"/>
+            <field name="certified_package_count"/>
+          </group>
         </sheet>
         <chatter/>
       </form>
