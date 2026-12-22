@@ -14,7 +14,7 @@ def normalize(value):
 
 def allow(vals, keys):
     if vals.keys() - keys:
-        raise AccessError("Protected ledger fields cannot be changed.")
+        raise AccessError(_("Protected ledger fields cannot be changed (%s).", ", ".join(sorted(vals.keys() - keys))))
 
 
 class Protected(models.AbstractModel):
@@ -260,3 +260,4 @@ class Certificate(models.Model):
         return dict(type="ir.actions.act_window", res_model=self._name, view_mode="form",
                     context=dict(default_contract_id=self.contract_id.id, default_work_order_id=self.work_order_id.id,
                                  default_corrected_certificate_id=self.id))
+

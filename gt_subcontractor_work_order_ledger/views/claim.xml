@@ -71,7 +71,7 @@
               <field name="reviewer_id" readonly="state != 'draft'"/>
               <field name="prepared_by_id"/>
               <field name="rejection_reason" readonly="state != 'submitted'" invisible="state not in ['submitted','rejected']"/>
-              <field name="cancellation_reason" invisible="state == 'submitted'" readonly="state == 'cancelled'"/>
+              <field name="cancellation_reason" invisible="not id or state == 'submitted'" readonly="not id or state == 'cancelled'"/>
             </group>
           </group>
           <group col="4"><field name="requested_amount"/>
@@ -301,4 +301,5 @@
   </record>
   <menuitem id="menu_reductions" parent="menu_claims" action="action_reductions" sequence="6"/>
 </odoo>
+
 
