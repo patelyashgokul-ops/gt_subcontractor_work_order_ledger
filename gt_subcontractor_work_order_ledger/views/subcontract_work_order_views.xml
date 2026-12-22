@@ -33,7 +33,8 @@
           <field name="active" invisible="1"/>
           <div class="oe_title">
             <h1>
-              <field name="name" placeholder="New draft"/>
+              <span invisible="id">New work order</span>
+              <field name="name" placeholder="New draft" invisible="not id"/>
             </h1>
           </div>
           <group readonly="state == 'cancel'">
@@ -56,7 +57,18 @@
           </group>
           <notebook>
             <page string="Work Packages" name="scope">
-              <field name="package_ids" readonly="state == 'cancel' or not id"/>
+              <field name="package_ids" readonly="state == 'cancel' or not id">
+                <list>
+                  <field name="currency_id" column_invisible="True"/>
+                  <field name="package_code"/>
+                  <field name="name"/>
+                  <field name="product_id"/>
+                  <field name="contracted_qty"/>
+                  <field name="uom_id"/>
+                  <field name="agreed_rate"/>
+                  <field name="amount_untaxed"/>
+                </list>
+              </field>
             </page>
             <page string="Details" name="details">
               <group readonly="state == 'cancel'">

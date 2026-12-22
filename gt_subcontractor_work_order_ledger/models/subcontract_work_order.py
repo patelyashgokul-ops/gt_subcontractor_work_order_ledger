@@ -20,7 +20,7 @@ class WorkOrder(models.Model):
     site_location = fields.Char()
     package_ids = fields.One2many("gt.swol.work.package", "work_order_id", context={"active_test": False})
     package_count = fields.Integer(compute="_totals")
-    amount_untaxed = fields.Monetary(compute="_totals")
+    amount_untaxed = fields.Monetary(string="Untaxed Value", compute="_totals")
 
     @api.depends("package_ids.amount_untaxed")
     def _totals(self):

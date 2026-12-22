@@ -28,10 +28,10 @@ class WorkPackage(models.Model):
     purchase_line_id = fields.Many2one("purchase.order.line", required=True, ondelete="restrict", check_company=True)
     product_id = fields.Many2one("product.product", required=True, readonly=True, check_company=True, ondelete="restrict")
     site_location = fields.Char()
-    uom_id = fields.Many2one("uom.uom", required=True, readonly=True, ondelete="restrict")
-    contracted_qty = fields.Float(required=True, readonly=True, digits="Product Unit")
+    uom_id = fields.Many2one("uom.uom", string="Unit of Measure", required=True, readonly=True, ondelete="restrict")
+    contracted_qty = fields.Float(string="Quantity", required=True, readonly=True, digits="Product Unit")
     agreed_rate = fields.Float(required=True, readonly=True, min_display_digits="Product Price")
-    amount_untaxed = fields.Monetary(compute="_amount")
+    amount_untaxed = fields.Monetary(string="Untaxed Value", compute="_amount")
     _line_unique = models.Constraint("UNIQUE(purchase_line_id)", "This purchase line is already assigned.")
     _code_unique = models.Constraint("UNIQUE(contract_id, package_code)", "Package code already used in this subcontract.")
 
