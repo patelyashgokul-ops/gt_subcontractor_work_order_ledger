@@ -14,7 +14,7 @@ def normalize(value):
 
 def allow(vals, keys):
     if vals.keys() - keys:
-        raise AccessError("Protected certificate fields cannot be changed.")
+        raise AccessError("Protected ledger fields cannot be changed.")
 
 
 class Protected(models.AbstractModel):

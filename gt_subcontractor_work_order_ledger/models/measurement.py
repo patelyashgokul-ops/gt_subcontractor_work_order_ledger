@@ -122,7 +122,6 @@ class Measurement(models.Model):
                 raise ValidationError(_("Enter finite quantities."))
 
     def _check_correction(self, approved):
-        # Phase 3 must extend this locked check for protected allocations.
         source = self.corrected_certificate_line_id
         if (source.state != "certified" or source.certificate_id != self.certificate_id.corrected_certificate_id
                 or source.work_package_id != self.work_package_id or source.uom_id != self.uom_id

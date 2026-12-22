@@ -26,3 +26,17 @@ access_evidence_auditor,evidence auditor,gt.swol.evidence,group_auditor,r,
 access_evidence_reviewer,evidence reviewer,gt.swol.evidence,group_reviewer,r,"[('state','=','certified')]"
 access_evidence_accountant,evidence accountant,gt.swol.evidence,group_accountant,r,"[('state','=','certified')]"
 access_evidence_officer,evidence officer,gt.swol.evidence,group_officer,r,"[('state','=','certified')]"
+access_claim_reader,claim reader,gt.swol.claim,group_reader,r,
+access_claim_accountant,claim accountant,gt.swol.claim,group_accountant,cru,
+access_claim_reviewer,claim reviewer,gt.swol.claim,group_reviewer,ru,
+access_claim_admin,claim admin,gt.swol.claim,group_admin,ru,
+access_claim_line_reader,claim.line reader,gt.swol.claim.line,group_reader,r,
+access_claim_line_accountant,claim.line accountant,gt.swol.claim.line,group_accountant,cru,
+access_claim_line_reviewer,claim.line reviewer,gt.swol.claim.line,group_reviewer,ru,
+access_allocation_reader,allocation reader,gt.swol.allocation,group_reader,r,
+access_exception_reader,exception reader,gt.swol.exception,group_reader,r,
+access_claim_evidence_auditor,claim.evidence auditor,gt.swol.claim.evidence,group_auditor,r,
+access_claim_evidence_reviewer,claim.evidence reviewer,gt.swol.claim.evidence,group_reviewer,r,
+access_claim_evidence_admin,claim.evidence admin,gt.swol.claim.evidence,group_admin,r,
+access_claim_evidence_accountant,claim.evidence accountant,gt.swol.claim.evidence,group_accountant,cru,
+access_certification_adjustment_reader,certification.adjustment reader,gt.swol.certification.adjustment,group_reader,r,

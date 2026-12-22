@@ -111,6 +111,8 @@ class Contract(models.Model):
             raise ValidationError(_("Scope status already changed."))
         if value:
             self._review()
+        elif self.env["gt.swol.claim"].with_context(active_test=False).search_count([("contract_id", "=", self.id)]):
+            raise ValidationError(_("Registered claims require a frozen scope."))
         elif self.env["gt.swol.certificate"].with_context(active_test=False).search_count([
                 ("contract_id", "=", self.id), ("state", "in", ["submitted", "certified"])]):
             raise ValidationError(_("Submitted or certified measurements require a frozen scope."))

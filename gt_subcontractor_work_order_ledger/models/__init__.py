@@ -6,3 +6,5 @@ from . import purchase_order
 from . import project_project
 
 from . import progress, certificate, measurement, evidence
+
+from . import reservation, claim_line, claim

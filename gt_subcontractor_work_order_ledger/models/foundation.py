@@ -18,7 +18,8 @@ class Company(models.Model):
         sequences = self.env["ir.sequence"].sudo().with_context({})
         for company in self or self.with_context(active_test=False).search([]):
             for code, prefix in (("gt.swol.contract", "SC"), ("gt.swol.work.order", "WO"),
-                                 ("gt.swol.certificate", "CERT"), ("gt.swol.correction", "CORR")):
+                                 ("gt.swol.certificate", "CERT"), ("gt.swol.correction", "CORR"),
+                                 ("gt.swol.claim", "CLM")):
                 if not sequences.with_context(active_test=False).search_count([
                     ("company_id", "=", company.id), ("code", "=", code)
                 ]):

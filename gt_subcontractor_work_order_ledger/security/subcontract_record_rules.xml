@@ -29,4 +29,34 @@
         <field name="model_id" ref="model_gt_swol_evidence"/>
         <field name="operation">crud</field><field name="domain">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_claim" model="ir.access">
+        <field name="name">Allowed companies for claim</field>
+        <field name="model_id" ref="model_gt_swol_claim"/>
+        <field name="operation">crud</field><field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_claim_line" model="ir.access">
+        <field name="name">Allowed companies for claim.line</field>
+        <field name="model_id" ref="model_gt_swol_claim_line"/>
+        <field name="operation">crud</field><field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_allocation" model="ir.access">
+        <field name="name">Allowed companies for allocation</field>
+        <field name="model_id" ref="model_gt_swol_allocation"/>
+        <field name="operation">crud</field><field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_exception" model="ir.access">
+        <field name="name">Allowed companies for exception</field>
+        <field name="model_id" ref="model_gt_swol_exception"/>
+        <field name="operation">crud</field><field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_claim_evidence" model="ir.access">
+        <field name="name">Allowed companies for claim.evidence</field>
+        <field name="model_id" ref="model_gt_swol_claim_evidence"/>
+        <field name="operation">crud</field><field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_certification_adjustment" model="ir.access">
+        <field name="name">Allowed companies for certification.adjustment</field>
+        <field name="model_id" ref="model_gt_swol_certification_adjustment"/>
+        <field name="operation">crud</field><field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

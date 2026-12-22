@@ -126,6 +126,7 @@
                       <field name="state"/>
                       <field name="certified_delta_qty"/>
                       <field name="certified_delta_amount"/>
+        <field name="consumed_qty"/><field name="available_source_qty"/>
                     </group>
                   </group>
                   <group string="Claim history" invisible="state != 'certified'">
@@ -177,6 +178,7 @@
         <field name="approved_cumulative_qty"/>
         <field name="certified_delta_qty"/>
         <field name="certified_delta_amount"/>
+        <field name="consumed_qty"/><field name="available_source_qty"/>
         <field name="approved_by_id"/>
       </list>
     </field>

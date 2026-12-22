@@ -7,17 +7,15 @@ from .certificate import allow
 
 _UPLOAD = object()
 _OWNER = "gt.swol.evidence"
+_CLAIM = "gt.swol.claim.evidence"
+_OWNERS = {_OWNER, _CLAIM}
 
 
-class Evidence(models.Model):
-    _name = _OWNER
+class Evidence(models.AbstractModel):
+    _name = "gt.swol.upload"
     _inherit = "gt.swol.protected"
-    _description = "Measurement Evidence"
-    _inputs = {"line_id", "document"}
+    _description = "Protected supporting file"
 
-    line_id = fields.Many2one("gt.swol.certificate.line", required=True, index=True, check_company=True, ondelete="restrict")
-    company_id = fields.Many2one(related="line_id.company_id", store=True, index=True)
-    state = fields.Selection(related="line_id.state", store=True, index=True)
     document = fields.Binary(required=True, attachment=True)
     name = fields.Char(required=True, readonly=True)
     digest = fields.Char(required=True, readonly=True)
@@ -28,9 +26,7 @@ class Evidence(models.Model):
         batch = []
         for vals in vals_list:
             allow(vals, self._inputs)
-            line = self.env["gt.swol.certificate.line"].browse(vals.get("line_id"))
-            line.check_access("read")
-            line.certificate_id._guard(["draft"])
+            self._authorize(vals)
             data = self._fields["document"].convert_to_cache(vals.get("document"), self)
             if not data or not data.filename or not 0 < data.size <= 20 * 1024 * 1024:
                 raise ValidationError(_("Upload a named, nonempty file up to 20 MiB."))
@@ -41,8 +37,7 @@ class Evidence(models.Model):
                                    "image_no_postprocess": True})
         records = super(Evidence, clean).create(batch).with_env(self.env)
         for e in records:
-            e.line_id.certificate_id.message_post(body=_("Evidence added to %(ref)s: %(file)s (%(digest)s)",
-                ref=e.line_id.measurement_reference, file=e.name, digest=e.digest))
+            e._parent().message_post(body=_("Evidence added %(file)s (%(digest)s)", file=e.name, digest=e.digest))
         return records
 
     def write(self, vals):
@@ -50,12 +45,47 @@ class Evidence(models.Model):
 
     def _verify(self):
         if not self:
-            raise ValidationError(_("Attach evidence to every measurement."))
+            raise ValidationError(_("Attach supporting evidence before submission."))
         self.check_access("read")
         self.invalidate_recordset(["document"])
         for e in self:
             if not e.document or hashlib.sha256(e.document.content).hexdigest() != e.digest:
                 raise ValidationError(_("Missing or changed evidence: %s", e.name))
+
+
+class MeasurementEvidence(models.Model):
+    _name = _OWNER
+    _inherit = "gt.swol.upload"
+    _description = "Measurement Evidence"
+    _inputs = {"line_id", "document"}
+
+    line_id = fields.Many2one("gt.swol.certificate.line", required=True, index=True, check_company=True, ondelete="restrict")
+    company_id = fields.Many2one(related="line_id.company_id", store=True, index=True)
+    state = fields.Selection(related="line_id.state", store=True, index=True)
+
+    def _authorize(self, vals):
+        line = self.env["gt.swol.certificate.line"].browse(vals.get("line_id"))
+        line.check_access("read")
+        line.certificate_id._guard(["draft"])
+
+    def _parent(self):
+        return self.line_id.certificate_id
+
+
+class ClaimEvidence(models.Model):
+    _name = _CLAIM
+    _inherit = "gt.swol.upload"
+    _description = "Claim evidence"
+    _inputs = {"claim_id", "document"}
+
+    claim_id = fields.Many2one("gt.swol.claim", required=True, index=True, check_company=True, ondelete="restrict")
+    company_id = fields.Many2one(related="claim_id.company_id", store=True, index=True)
+
+    def _authorize(self, vals):
+        self.env["gt.swol.claim"].browse(vals.get("claim_id"))._guard("draft", "accountant")
+
+    def _parent(self):
+        return self.claim_id
 
 
 class Attachment(models.Model):
@@ -64,11 +94,11 @@ class Attachment(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get("res_model", self.env.context.get("default_res_model")) == _OWNER:
+            if vals.get("res_model", self.env.context.get("default_res_model")) in _OWNERS:
                 if self.env.context.get("_swol_upload") is not _UPLOAD or vals.get("res_field") != "document":
-                    raise AccessError(_("Upload through the measurement evidence field."))
-                owner = self.env[_OWNER].browse(vals["res_id"])
-                vals.update(company_id=owner.line_id.company_id.id, public=False, access_token=False, name=owner.name)
+                    raise AccessError(_("Upload through the protected evidence field."))
+                owner = self.env[vals["res_model"]].browse(vals["res_id"])
+                vals.update(company_id=owner.company_id.id, public=False, access_token=False, name=owner.name)
         records = super().create(vals_list)
         if self.env.context.get("_swol_upload") is _UPLOAD:
             for a in records:
@@ -78,11 +108,11 @@ class Attachment(models.Model):
         return records
 
     def _guard_evidence(self):
-        if any(a.res_model == _OWNER for a in self.sudo()):
+        if any(a.res_model in _OWNERS for a in self.sudo()):
             raise AccessError(_("Managed evidence cannot be changed, shared or reassigned."))
 
     def write(self, vals):
-        if vals.get("res_model") == _OWNER:
+        if vals.get("res_model") in _OWNERS:
             raise AccessError(_("Attachment reassignment is forbidden."))
         self._guard_evidence()
         return super().write(vals)
