@@ -1,0 +1,98 @@
+<odoo>
+  <record id="work_package_list" model="ir.ui.view">
+    <field name="name">gt.swol.work.package.list</field>
+    <field name="model">gt.swol.work.package</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="package_code"/>
+        <field name="work_order_id"/>
+        <field name="vendor_id"/>
+        <field name="project_id"/>
+        <field name="product_id"/>
+        <field name="contracted_qty"/>
+        <field name="uom_id"/>
+        <field name="agreed_rate"/>
+        <field name="currency_id" column_invisible="True"/>
+        <field name="amount_untaxed"/>
+        <field name="company_id" groups="base.group_multi_company"/>
+        <field name="parent_state" widget="badge"/>
+      </list>
+    </field>
+  </record>
+  <record id="work_package_form" model="ir.ui.view">
+    <field name="name">gt.swol.work.package.form</field>
+    <field name="model">gt.swol.work.package</field>
+    <field name="arch" type="xml">
+      <form duplicate="false">
+        <header>
+          <button name="action_refresh" type="object" string="Refresh Purchase Values" class="btn-primary" groups="gt_subcontractor_work_order_ledger.group_officer" invisible="not id or parent_state == 'cancel'" confirm="Replace this snapshot with current purchase values?"/>
+          <field name="parent_state" widget="statusbar"/>
+        </header>
+        <sheet>
+          <div class="alert alert-info" role="alert">Development preview · Draft planning only. Billing is unrestricted.</div>
+          <div class="oe_title">
+            <h1>
+              <field name="name" placeholder="Scope name" readonly="parent_state == 'cancel'"/>
+            </h1>
+          </div>
+          <group readonly="parent_state == 'cancel'">
+            <group string="Commercial Scope">
+              <field name="company_id" readonly="True" groups="base.group_multi_company"/>
+              <field name="work_order_id" readonly="id" domain="[('state','=','draft')]"/>
+              <field name="purchase_order_id"/>
+              <field name="purchase_line_id" readonly="id" domain="[('order_id','=',purchase_order_id),('display_type','=',False)]"/>
+              <field name="package_code"/>
+              <field name="product_id"/>
+              <field name="vendor_id"/>
+              <field name="project_id"/>
+            </group>
+            <group string="Purchase Values">
+              <field name="site_location"/>
+              <field name="sequence"/>
+              <field name="contracted_qty"/>
+              <field name="uom_id"/>
+              <field name="agreed_rate"/>
+              <field name="currency_id"/>
+              <field name="amount_untaxed"/>
+            </group>
+          </group>
+          <notebook>
+            <page string="Details" name="details">
+              <group readonly="parent_state == 'cancel'">
+                <field name="description"/>
+                <field name="notes"/>
+              </group>
+            </page>
+          </notebook>
+        </sheet>
+      </form>
+    </field>
+  </record>
+  <record id="work_package_search" model="ir.ui.view">
+    <field name="name">gt.swol.work.package.search</field>
+    <field name="model">gt.swol.work.package</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name"/>
+        <field name="work_order_id"/>
+        <field name="vendor_id"/>
+        <field name="project_id"/>
+        <field name="package_code"/>
+        <group>
+          <filter name="project" string="Project" context="{'group_by':'project_id'}"/>
+          <filter name="vendor" string="Vendor" context="{'group_by':'vendor_id'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="action_work_package" model="ir.actions.act_window">
+    <field name="name">Work Packages</field>
+    <field name="res_model">gt.swol.work.package</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Assign a distinct service purchase line to a work order.</p>
+      <p>Development preview. No billing controls.</p>
+    </field>
+  </record>
+</odoo>

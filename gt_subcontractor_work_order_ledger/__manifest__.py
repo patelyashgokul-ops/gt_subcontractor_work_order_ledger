@@ -12,7 +12,7 @@
     "depends": ["project", "purchase", "account", "mail"],
     "data": [
         "security/subcontract_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "security/subcontract_record_rules.xml",
         "data/subcontract_sequence_data.xml",
         "views/subcontract_contract_views.xml",

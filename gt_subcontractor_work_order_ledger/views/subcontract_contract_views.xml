@@ -1,0 +1,106 @@
+<odoo>
+  <record id="contract_list" model="ir.ui.view">
+    <field name="name">gt.swol.contract.list</field>
+    <field name="model">gt.swol.contract</field>
+    <field name="arch" type="xml">
+      <list>
+        <field name="name"/>
+        <field name="contract_reference"/>
+        <field name="purchase_order_id"/>
+        <field name="vendor_id"/>
+        <field name="project_id"/>
+        <field name="contract_date"/>
+        <field name="work_order_count"/>
+        <field name="currency_id" column_invisible="True"/>
+        <field name="contract_amount_untaxed"/>
+        <field name="company_id" groups="base.group_multi_company"/>
+        <field name="state" widget="badge"/>
+      </list>
+    </field>
+  </record>
+  <record id="contract_form" model="ir.ui.view">
+    <field name="name">gt.swol.contract.form</field>
+    <field name="model">gt.swol.contract</field>
+    <field name="arch" type="xml">
+      <form duplicate="false">
+        <header>
+          <button name="action_review" type="object" string="Check Draft" class="btn-primary" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'draft'"/>
+          <button name="action_cancel" type="object" string="Cancel Draft" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or state != 'draft'" confirm="Cancel permanently and retain the source identity?"/>
+          <field name="state" widget="statusbar"/>
+        </header>
+        <sheet>
+          <div class="alert alert-info" role="alert">Development preview · Draft planning only. Billing is unrestricted.</div>
+          <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+          <field name="active" invisible="1"/>
+          <div class="oe_title">
+            <h1>
+              <field name="name" placeholder="New draft"/>
+            </h1>
+          </div>
+          <group readonly="state == 'cancel'">
+            <group string="Commercial Scope">
+              <field name="company_id" readonly="id" groups="base.group_multi_company"/>
+              <field name="purchase_order_id" readonly="id" domain="[('state','=','purchase'),('company_id','=',company_id)]"/>
+              <field name="vendor_id" readonly="id" force_save="1"/>
+              <field name="project_id" readonly="id" domain="[('company_id','=',company_id)]"/>
+              <field name="contract_reference"/>
+            </group>
+            <group string="Planning">
+              <field name="responsible_id"/>
+              <field name="contract_date"/>
+              <field name="planned_start_date"/>
+              <field name="planned_end_date"/>
+              <field name="currency_id"/>
+              <field name="contract_amount_untaxed"/>
+            </group>
+          </group>
+          <group>
+            <field name="validation_status"/>
+          </group>
+          <notebook>
+            <page string="Work Orders" name="scope">
+              <field name="work_order_ids" readonly="state == 'cancel' or not id"/>
+            </page>
+            <page string="Details" name="details">
+              <group readonly="state == 'cancel'">
+                <field name="description"/>
+                <field name="notes"/>
+              </group>
+            </page>
+          </notebook>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+  <record id="contract_search" model="ir.ui.view">
+    <field name="name">gt.swol.contract.search</field>
+    <field name="model">gt.swol.contract</field>
+    <field name="arch" type="xml">
+      <search>
+        <field name="name"/>
+        <field name="purchase_order_id"/>
+        <field name="vendor_id"/>
+        <field name="project_id"/>
+        <field name="contract_reference"/>
+        <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
+        <filter name="cancel" string="Cancelled" domain="[('state','=','cancel')]"/>
+        <separator/>
+        <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
+        <group>
+          <filter name="project" string="Project" context="{'group_by':'project_id'}"/>
+          <filter name="vendor" string="Vendor" context="{'group_by':'vendor_id'}"/>
+        </group>
+      </search>
+    </field>
+  </record>
+  <record id="action_contract" model="ir.actions.act_window">
+    <field name="name">Subcontracts</field>
+    <field name="res_model">gt.swol.contract</field>
+    <field name="view_mode">list,form</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Choose a confirmed service purchase to begin a draft agreement.</p>
+      <p>Development preview. No billing controls.</p>
+    </field>
+  </record>
+</odoo>

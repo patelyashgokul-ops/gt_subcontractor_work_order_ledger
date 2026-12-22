@@ -1,0 +1,10 @@
+id,name,model_id,group_id/id,operation,domain
+access_contract_reader,contract reader,gt.swol.contract,group_reader,r,
+access_contract_officer,contract officer,gt.swol.contract,group_officer,crud,
+access_contract_manager,contract manager,gt.swol.contract,group_manager,ru,
+access_work_order_reader,work_order reader,gt.swol.work.order,group_reader,r,
+access_work_order_officer,work_order officer,gt.swol.work.order,group_officer,crud,
+access_work_order_manager,work_order manager,gt.swol.work.order,group_manager,ru,
+access_work_package_reader,work_package reader,gt.swol.work.package,group_reader,r,
+access_work_package_officer,work_package officer,gt.swol.work.package,group_officer,crud,
+access_work_package_manager,work_package manager,gt.swol.work.package,group_manager,ru,
