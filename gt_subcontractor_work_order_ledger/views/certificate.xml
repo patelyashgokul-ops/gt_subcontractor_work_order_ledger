@@ -4,17 +4,17 @@
     <field name="model">gt.swol.certificate</field>
     <field name="arch" type="xml">
       <list decoration-muted="state == 'cancelled'" decoration-success="state == 'certified'">
-          <field name="name"/>
-          <field name="certificate_type"/>
-          <field name="contract_id"/>
-          <field name="work_order_id"/>
-          <field name="vendor_id"/>
-          <field name="external_reference"/>
-          <field name="measurement_date"/>
-          <field name="reviewer_id"/>
-          <field name="currency_id"/>
-          <field name="certificate_amount_untaxed"/>
-          <field name="state" widget="badge"/>
+        <field name="name"/>
+        <field name="certificate_type"/>
+        <field name="contract_id"/>
+        <field name="work_order_id"/>
+        <field name="vendor_id"/>
+        <field name="external_reference"/>
+        <field name="measurement_date"/>
+        <field name="reviewer_id"/>
+        <field name="currency_id"/>
+        <field name="certificate_amount_untaxed"/>
+        <field name="state" widget="badge"/>
       </list>
     </field>
   </record>
@@ -23,18 +23,20 @@
     <field name="model">gt.swol.certificate</field>
     <field name="arch" type="xml">
       <search>
-          <field name="name"/>
-          <field name="external_reference"/>
-          <field name="contract_id"/>
-          <field name="work_order_id"/>
-          <field name="vendor_id"/>
-          <field name="project_id"/>
-          <field name="reviewer_id"/>
-          <filter name="pending" string="Pending" domain="[('state','=','submitted')]"/>
-          <filter name="approved" string="Certified" domain="[('state','=','certified')]"/>
-          <separator/>
-          <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
-          <group><filter name="project" string="Project" context="{'group_by':'project_id'}"/></group>
+        <field name="name"/>
+        <field name="external_reference"/>
+        <field name="contract_id"/>
+        <field name="work_order_id"/>
+        <field name="vendor_id"/>
+        <field name="project_id"/>
+        <field name="reviewer_id"/>
+        <filter name="pending" string="Pending" domain="[('state','=','submitted')]"/>
+        <filter name="approved" string="Certified" domain="[('state','=','certified')]"/>
+        <separator/>
+        <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
+        <group>
+          <filter name="project" string="Project" context="{'group_by':'project_id'}"/>
+        </group>
       </search>
     </field>
   </record>
@@ -55,29 +57,30 @@
         </header>
         <sheet>
           <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
-          <h1><field name="name" placeholder="New measurement"/></h1>
+          <h1>
+            <span invisible="id">New measurement</span>
+            <field name="name" placeholder="New measurement" invisible="not id"/>
+          </h1>
           <group>
             <group string="Scope">
               <field name="contract_id" force_save="1" readonly="id or corrected_certificate_id" domain="[('prepared','=',True)]"/>
               <field name="work_order_id" force_save="1" readonly="id or corrected_certificate_id" domain="[('contract_id','=',contract_id),('state','=','draft')]"/>
               <field name="corrected_certificate_id" readonly="1" force_save="1" invisible="not corrected_certificate_id"/>
               <field name="project_id"/>
-          <field name="vendor_id"/>
-          <field name="company_id"/>
-          <field name="currency_id"/>
+              <field name="vendor_id"/>
+              <field name="company_id"/>
+              <field name="currency_id"/>
             </group>
             <group string="Measurement">
-              <field name="external_reference" readonly="id"/>
-              <group col="2" colspan="2" readonly="id and state != 'draft'">
-                <field name="measurement_date"/>
-          <field name="period_start"/>
-          <field name="period_end"/>
-          <field name="reviewer_id"/>
-                <field name="correction_reason" invisible="not corrected_certificate_id"/>
-              </group>
+              <field name="external_reference" readonly="id" placeholder="Site document reference"/>
+              <field name="measurement_date" readonly="id and state != 'draft'"/>
+              <field name="period_start" readonly="id and state != 'draft'"/>
+              <field name="period_end" readonly="id and state != 'draft'"/>
+              <field name="reviewer_id" readonly="id and state != 'draft'" options="{'no_create':True}"/>
+              <field name="correction_reason" invisible="not corrected_certificate_id" readonly="id and state != 'draft'"/>
               <field name="line_count"/>
-          <field name="evidence_count"/>
-          <field name="certificate_amount_untaxed"/>
+              <field name="evidence_count"/>
+              <field name="certificate_amount_untaxed"/>
             </group>
           </group>
           <notebook>
@@ -86,18 +89,18 @@
               <field name="line_ids" readonly="id and state not in ('draft','submitted')">
                 <list decoration-danger="stale" delete="false">
                   <field name="stale" column_invisible="1"/>
-                  <field name="work_package_id"/>
-          <field name="measurement_reference"/>
-          <field name="contracted_qty"/>
-          <field name="previous_certified_qty"/>
-          <field name="cumulative_measured_qty"/>
-          <field name="incremental_measured_qty"/>
-          <field name="approved_cumulative_qty"/>
-          <field name="certified_delta_qty"/>
-          <field name="uom_id"/>
-          <field name="agreed_rate"/>
-          <field name="certified_delta_amount"/>
-          <field name="remaining_contract_qty"/>
+                  <field name="work_package_id" string="Package"/>
+                  <field name="measurement_reference" string="Book ref."/>
+                  <field name="contracted_qty" string="Contract"/>
+                  <field name="previous_certified_qty" string="Previous"/>
+                  <field name="cumulative_measured_qty" string="Measured"/>
+                  <field name="incremental_measured_qty" optional="hide"/>
+                  <field name="approved_cumulative_qty" string="Accepted"/>
+                  <field name="certified_delta_qty" string="Delta"/>
+                  <field name="uom_id" optional="hide"/>
+                  <field name="agreed_rate" optional="hide"/>
+                  <field name="certified_delta_amount" string="Amount"/>
+                  <field name="remaining_contract_qty" optional="hide"/>
                 </list>
                 <form delete="false">
                   <group>
@@ -105,22 +108,22 @@
                       <field name="work_package_id" readonly="id" domain="[('work_order_id','=',parent.work_order_id)]"/>
                       <field name="measurement_reference" readonly="id"/>
                       <field name="measurement_location"/>
-          <field name="measurement_method"/>
-          <field name="cumulative_measured_qty"/>
-          <field name="engineer_notes"/>
+                      <field name="measurement_method"/>
+                      <field name="cumulative_measured_qty"/>
+                      <field name="engineer_notes"/>
                     </group>
                     <group>
                       <field name="contracted_qty"/>
-          <field name="previous_certified_qty"/>
-          <field name="incremental_measured_qty"/>
-          <field name="remaining_contract_qty"/>
-          <field name="uom_id"/>
-          <field name="agreed_rate"/>
+                      <field name="previous_certified_qty"/>
+                      <field name="incremental_measured_qty"/>
+                      <field name="remaining_contract_qty"/>
+                      <field name="uom_id"/>
+                      <field name="agreed_rate"/>
                       <field name="approved_cumulative_qty" readonly="state != 'submitted'" groups="gt_subcontractor_work_order_ledger.group_manager"/>
                       <field name="reviewer_notes" readonly="state != 'submitted'" groups="gt_subcontractor_work_order_ledger.group_manager"/>
                       <field name="state"/>
-          <field name="certified_delta_qty"/>
-          <field name="certified_delta_amount"/>
+                      <field name="certified_delta_qty"/>
+                      <field name="certified_delta_amount"/>
                     </group>
                   </group>
                   <field name="evidence_ids" readonly="parent.state == 'submitted'">
@@ -132,16 +135,18 @@
                 </form>
               </field>
               <field name="notes" readonly="id and state != 'draft'" placeholder="Site notes"/>
-              <field name="rejection_reason" readonly="state != 'submitted'" placeholder="Reason for rejection"/>
+              <field name="rejection_reason" readonly="state != 'submitted'" placeholder="Reason for rejection" invisible="state not in ('submitted','rejected')"/>
             </page>
             <page string="Audit and Corrections">
-              <group><field name="prepared_by_id"/>
-          <field name="submitted_by_id"/>
-          <field name="submission_date"/>
-          <field name="approved_by_id"/>
-          <field name="approval_date"/>
-          <field name="rejected_by_id"/>
-          <field name="rejection_date"/></group>
+              <group>
+                <field name="prepared_by_id"/>
+                <field name="submitted_by_id"/>
+                <field name="submission_date"/>
+                <field name="approved_by_id"/>
+                <field name="approval_date"/>
+                <field name="rejected_by_id"/>
+                <field name="rejection_date"/>
+              </group>
               <field name="correction_ids" readonly="1"/>
             </page>
           </notebook>
@@ -155,17 +160,17 @@
     <field name="model">gt.swol.certificate.line</field>
     <field name="arch" type="xml">
       <list create="false" edit="false" delete="false" decoration-danger="certified_delta_qty &lt; 0">
-          <field name="work_package_id"/>
-          <field name="certification_sequence"/>
-          <field name="certificate_id"/>
-          <field name="certificate_type"/>
-          <field name="measurement_date"/>
-          <field name="approval_date"/>
-          <field name="previous_certified_qty"/>
-          <field name="approved_cumulative_qty"/>
-          <field name="certified_delta_qty"/>
-          <field name="certified_delta_amount"/>
-          <field name="approved_by_id"/>
+        <field name="work_package_id"/>
+        <field name="certification_sequence"/>
+        <field name="certificate_id"/>
+        <field name="certificate_type"/>
+        <field name="measurement_date"/>
+        <field name="approval_date"/>
+        <field name="previous_certified_qty"/>
+        <field name="approved_cumulative_qty"/>
+        <field name="certified_delta_qty"/>
+        <field name="certified_delta_amount"/>
+        <field name="approved_by_id"/>
       </list>
     </field>
   </record>
