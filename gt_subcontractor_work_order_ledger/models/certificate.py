@@ -1,4 +1,4 @@
-import math
+
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -140,7 +140,7 @@ class Certificate(models.Model):
         if self.state not in states:
             raise ValidationError(_("This action is unavailable in the current state."))
         if reviewer:
-            if self.submitted_by_id == self.env.user:
+            if self.state == "submitted" and self.submitted_by_id == self.env.user:
                 raise AccessError(_("You cannot review your own submission."))
         elif self.prepared_by_id != self.env.user:
             raise AccessError(_("Only the preparer can edit or submit this document."))
@@ -187,7 +187,7 @@ class Certificate(models.Model):
                   if l.certification_sequence == l.work_package_id.certification_version}
         changes = [(line, line._snapshot_event(final, latest.get(line.work_package_id.id))) for line in self.line_ids]
         for line, values in changes:
-            super(Measurement, line).write(values)
+            line._record_event(values)
 
     def action_submit(self):
         self._guard(["draft"])

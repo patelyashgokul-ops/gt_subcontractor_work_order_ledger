@@ -5,4 +5,4 @@ from . import subcontract_work_package
 from . import purchase_order
 from . import project_project
 
-from . import progress, certificate, evidence
+from . import progress, certificate, measurement, evidence
