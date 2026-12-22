@@ -181,6 +181,7 @@ class TestCertificate(LedgerCase):
     def test_access(self):
         c = self.draft("scope", 90)
         auditor = self.user("auditor")
+        auditor.group_ids = [Command.link(self.env.ref("base.group_allow_export").id)]
         a = self.allowed(c, auditor)
         self.denied(a.create, {})
         self.denied(a.write, {"notes": "edit"})
@@ -194,6 +195,7 @@ class TestCertificate(LedgerCase):
             self.denied(hidden.read, ["create_date"])
         hidden = self.allowed(c, auditor, self.other)
         self.assertFalse(hidden._read_group([("id", "=", c.id)], ["company_id"], ["__count"]))
+        self.assertEqual(a.export_data(["name"])["datas"], [[c.name]])
         self.denied(hidden.export_data, ["name"])
         self.assertTrue(a.line_ids.evidence_ids.document.content)
         accountant = self.allowed(c, self.user("accountant"))
