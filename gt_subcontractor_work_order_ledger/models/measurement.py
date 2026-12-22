@@ -74,6 +74,7 @@ class Measurement(models.Model):
         batch = []
         for v in vals_list:
             allow(v, self._inputs)
+            self._validate_numbers(v)
             c = self.env["gt.swol.certificate"].browse(v.get("certificate_id"))
             c._guard(["draft"])
             p = self.env["gt.swol.work.package"].browse(v.get("work_package_id"))
@@ -92,7 +93,18 @@ class Measurement(models.Model):
             batch.append(dict(v, normalized_measurement_reference=key, corrected_certificate_line_id=source.id))
         return super().create(batch)
 
+    def _validate_numbers(self, vals):
+        for key in ("cumulative_measured_qty", "approved_cumulative_qty"):
+            if key in vals:
+                try:
+                    if math.isfinite(float(vals[key])):
+                        continue
+                except (TypeError, ValueError, OverflowError):
+                    pass
+                raise ValidationError(_("Enter finite quantities."))
+
     def write(self, vals):
+        self._validate_numbers(vals)
         self.check_access("write")
         for c in self.certificate_id:
             if c.state == "submitted":
