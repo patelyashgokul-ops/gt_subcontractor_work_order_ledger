@@ -1,0 +1,3 @@
+<odoo>
+    <function model="res.company" name="_ensure_swol_sequences"/>
+</odoo>
