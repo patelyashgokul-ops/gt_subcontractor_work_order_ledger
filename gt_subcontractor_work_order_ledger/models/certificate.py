@@ -1,5 +1,3 @@
-
-
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -84,6 +82,13 @@ class Certificate(models.Model):
     _number = models.Constraint("UNIQUE(company_id,name)", "Duplicate certificate number.")
     _external = models.Constraint("UNIQUE(company_id,contract_id,normalized_external_reference)",
                                   "This measurement document is already registered.")
+
+    @api.model
+    def default_get(self, names):
+        values = super().default_get(names)
+        defaults = {"state": "draft", "name": _("New"), "prepared_by_id": self.env.uid}
+        values.update({key: value for key, value in defaults.items() if key in names})
+        return values
 
     @api.depends("line_ids.certified_delta_amount", "line_ids.evidence_ids")
     def _totals(self):
@@ -201,9 +206,13 @@ class Certificate(models.Model):
             raise AccessError(_("Choose an independent certifier."))
         with self.env.cr.savepoint():
             self._validate_measurement(False)
+            summary = ", ".join(
+                "%s [%s] %s → %s" % (line.work_package_id.package_code, line.measurement_reference,
+                                     line.baseline_qty, line.cumulative_measured_qty)
+                for line in self.line_ids)
             activity = self.activity_schedule("mail.mail_activity_data_todo", user_id=reviewer.id,
                                               summary=_("Review %s", self.name))
-            return self._change("submitted", _("Submitted for review: %s", self.name),
+            return self._change("submitted", _("Submitted for review: %(name)s. %(details)s", name=self.name, details=summary),
                                 submitted_by_id=self.env.uid, submission_date=fields.Datetime.now(),
                                 review_activity_id=activity.id, rejection_reason=False)
 

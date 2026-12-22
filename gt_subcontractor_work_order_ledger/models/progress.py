@@ -130,7 +130,7 @@ class Purchase(models.Model):
 
     def _guard_enrollment(self):
         # A buyer need not have ledger rights. Reveal only a yes/no refusal.
-        orders = self.filtered("id")
+        orders = self.filtered(lambda order: order.state == "purchase")
         serialize(orders)
         if orders and self.env["gt.swol.contract"].sudo().search_count([
                 ("purchase_order_id", "in", orders.ids), ("prepared", "=", True)], limit=1):

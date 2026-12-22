@@ -34,6 +34,8 @@ class Evidence(models.Model):
             data = self._fields["document"].convert_to_cache(vals.get("document"), self)
             if not data or not data.filename or not 0 < data.size <= 20 * 1024 * 1024:
                 raise ValidationError(_("Upload a named, nonempty file up to 20 MiB."))
+            if data.filename.lower().rsplit(".", 1)[-1] not in {"pdf", "png", "jpg", "jpeg", "txt", "csv", "xlsx"}:
+                raise ValidationError(_("Use a supported document filename."))
             batch.append(dict(vals, name=data.filename, digest=hashlib.sha256(data.content).hexdigest()))
         clean = self.with_context({"allowed_company_ids": self.env.companies.ids, "_swol_upload": _UPLOAD,
                                    "image_no_postprocess": True})

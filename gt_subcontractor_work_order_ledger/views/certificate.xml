@@ -59,7 +59,7 @@
           <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
           <h1>
             <span invisible="id">New measurement</span>
-            <field name="name" placeholder="New measurement" invisible="not id"/>
+            <field name="name" required="0" placeholder="New measurement" invisible="not id"/>
           </h1>
           <group>
             <group string="Scope">

@@ -246,6 +246,14 @@ class TestCertificate(LedgerCase):
         self.assertFalse(any(r.line_ids.mapped("certification_sequence")))
         self.money(self.c.certified_amount_untaxed, 0)
         l.with_user(self.manager).approved_cumulative_qty = 20
+        # Fail after all events have been written, before the header transition.
+        from unittest.mock import patch
+        with patch.object(type(r), "_change", side_effect=ValidationError("late failure")):
+            with self.assertRaisesRegex(ValidationError, "late failure"):
+                r.action_certify()
+        self.assertEqual(r.state, "submitted")
+        self.assertFalse(any(r.line_ids.mapped("certification_sequence")))
+        self.assertFalse(any(r.line_ids.mapped("certified_delta_amount")))
         r.action_certify()
         self.assertEqual(self.o.completion_percentage, 75)
         self.assertEqual(self.c.completion_percentage, 75)
