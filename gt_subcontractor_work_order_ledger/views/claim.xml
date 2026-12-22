@@ -1,0 +1,291 @@
+<odoo>
+  <record id="claim_list" model="ir.ui.view">
+    <field name="name">gt.swol.claim.list</field>
+    <field name="model">gt.swol.claim</field>
+    <field name="arch" type="xml">
+      <list decoration-success="state == 'approved'" decoration-muted="state == 'cancelled'">
+          <field name="name"/>
+          <field name="claim_reference"/>
+          <field name="claim_date"/>
+          <field name="contract_id"/>
+          <field name="vendor_id"/>
+          <field name="reviewer_id"/>
+          <field name="requested_amount"/>
+          <field name="reserved_amount"/>
+          <field name="exception_count"/>
+          <field name="currency_id"/>
+          <field name="state"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="claim_search" model="ir.ui.view">
+    <field name="name">gt.swol.claim.search</field>
+    <field name="model">gt.swol.claim</field>
+    <field name="arch" type="xml">
+      <search>
+          <field name="name"/>
+          <field name="claim_reference"/>
+          <field name="contract_id"/>
+          <field name="vendor_id"/>
+          <field name="reviewer_id"/>
+          <filter name="review" string="Pending" domain="[('state','=','submitted')]"/>
+          <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
+      </search>
+    </field>
+  </record>
+
+  <record id="claim_form" model="ir.ui.view">
+    <field name="name">gt.swol.claim.form</field>
+    <field name="model">gt.swol.claim</field>
+    <field name="arch" type="xml">
+      <form duplicate="false" delete="false">
+        <header>
+          <button type="object" name="action_validate" string="Validate" groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="not id or state not in ['draft']" />
+          <button type="object" name="action_validate" string="Revalidate" groups="gt_subcontractor_work_order_ledger.group_reviewer" invisible="not id or state not in ['submitted']" />
+          <button type="object" name="action_submit" string="Submit" groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="not id or state not in ['draft']" class="btn-primary"/>
+          <button type="object" name="action_approve" string="Approve and reserve" groups="gt_subcontractor_work_order_ledger.group_reviewer" invisible="not id or state not in ['submitted']" class="btn-primary"/>
+          <button type="object" name="action_reject" string="Reject" groups="gt_subcontractor_work_order_ledger.group_reviewer" invisible="not id or state not in ['submitted']" />
+          <button type="object" name="action_withdraw" string="Withdraw" groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="not id or state not in ['submitted']" />
+          <button type="object" name="action_reset_rejected_to_draft" string="Revise" groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="not id or state not in ['rejected']" />
+          <button type="object" name="action_cancel" string="Cancel" groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="not id or state not in ['draft','rejected']" />
+          <button type="object" name="action_release_reservation" string="Cancel and release" groups="gt_subcontractor_work_order_ledger.group_admin" invisible="not id or state not in ['approved']" confirm="Release all reserved work and permanently cancel this claim?"/>
+          <field name="state" widget="statusbar"/>
+        </header>
+        <sheet>
+          <h1><field name="name"/></h1>
+          <group>
+            <group>
+              <field name="contract_id" readonly="id" domain="[('prepared','=',True)]"/>
+              <field name="claim_reference" readonly="id"/>
+              <field name="vendor_id"/>
+          <field name="project_id"/>
+          <field name="purchase_order_id"/>
+          <field name="company_id"/>
+          <field name="currency_id"/>
+            </group>
+            <group>
+              <field name="claim_date" readonly="state != 'draft'"/>
+              <field name="period_start" readonly="state != 'draft'"/>
+              <field name="period_end" readonly="state != 'draft'"/>
+              <field name="reviewer_id" readonly="state != 'draft'"/>
+              <field name="prepared_by_id"/>
+              <field name="rejection_reason" readonly="state != 'submitted'" invisible="state not in ['submitted','rejected']"/>
+              <field name="cancellation_reason" invisible="state == 'submitted'" readonly="state == 'cancelled'"/>
+            </group>
+          </group>
+          <group col="4"><field name="requested_amount"/>
+          <field name="approved_amount"/>
+          <field name="reserved_amount"/>
+          <field name="released_amount"/></group>
+          <notebook>
+            <page string="Incremental claims">
+              <p>Enter only new work. Validate after attaching evidence. Submitted quantities show the reviewed baseline.</p>
+              <field name="line_ids" readonly="state != 'draft'">
+                <list editable="bottom" delete="false" decoration-danger="excess_qty > 0 or rate_difference != 0">
+                  <field name="work_package_id" readonly="id" domain="[('contract_id','=',parent.contract_id),('parent_state','=','draft')]"/>
+                  <field name="contracted_qty"/>
+          <field name="effective_certified_qty"/>
+          <field name="previously_allocated_qty"/>
+          <field name="available_claim_qty"/>
+          <field name="requested_qty"/>
+          <field name="excess_qty"/>
+          <field name="requested_rate"/>
+          <field name="agreed_rate"/>
+          <field name="requested_amount"/>
+          <field name="approved_amount"/>
+          <field name="validation_status"/>
+                  <field name="rate_difference" column_invisible="True"/>
+                </list>
+              </field>
+              <field name="notes" readonly="state != 'draft'"/>
+            </page>
+            <page string="FIFO preview">
+              <field name="line_ids" readonly="1">
+                <list><field name="work_package_id"/>
+          <field name="certification_version"/>
+          <field name="reservation_version"/>
+          <field name="preview"/>
+          <field name="contractual_amount"/>
+          <field name="validation_status"/></list>
+              </field>
+            </page>
+            <page string="Reservation history"><field name="allocation_ids" readonly="1"/></page>
+            <page string="Exceptions"><field name="exception_ids" readonly="1"/></page>
+            <page string="Evidence" groups="gt_subcontractor_work_order_ledger.group_accountant,gt_subcontractor_work_order_ledger.group_reviewer,gt_subcontractor_work_order_ledger.group_admin,gt_subcontractor_work_order_ledger.group_auditor">
+              <field name="evidence_ids" readonly="state != 'draft'">
+                <list editable="bottom" delete="false">
+                  <field name="document" readonly="id"/><field name="name"/><field name="digest"/>
+                </list>
+              </field>
+            </page>
+            <page string="Audit">
+              <group><field name="submitted_by_id"/>
+          <field name="submitted_at"/>
+          <field name="reviewed_by_id"/>
+          <field name="approved_by_id"/>
+          <field name="approved_at"/>
+          <field name="rejected_by_id"/>
+          <field name="rejected_at"/>
+          <field name="cancelled_by_id"/>
+          <field name="cancelled_at"/></group>
+              <field name="submission_history"/>
+            </page>
+          </notebook>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+
+  <record id="allocation_list" model="ir.ui.view">
+    <field name="name">gt.swol.allocation.list</field>
+    <field name="model">gt.swol.allocation</field>
+    <field name="arch" type="xml">
+      <list create="false" edit="false" delete="false"><field name="claim_id"/>
+          <field name="work_package_id"/>
+          <field name="certificate_id"/>
+          <field name="certificate_line_id"/>
+          <field name="allocated_qty"/>
+          <field name="allocated_amount"/>
+          <field name="reservation_state"/>
+          <field name="released_qty"/>
+          <field name="released_amount"/></list>
+    </field>
+  </record>
+  <record id="allocation_form" model="ir.ui.view">
+    <field name="name">gt.swol.allocation.form</field>
+    <field name="model">gt.swol.allocation</field>
+    <field name="arch" type="xml">
+      <form create="false" edit="false" delete="false"><sheet><group><field name="claim_id"/>
+          <field name="work_package_id"/>
+          <field name="certificate_id"/>
+          <field name="certificate_line_id"/>
+          <field name="allocated_qty"/>
+          <field name="allocated_amount"/>
+          <field name="reservation_state"/>
+          <field name="released_qty"/>
+          <field name="released_amount"/>
+          <field name="claim_line_id"/>
+          <field name="purchase_line_id"/>
+          <field name="uom_id"/>
+          <field name="agreed_rate"/>
+          <field name="reserved_by_id"/>
+          <field name="reserved_at"/>
+          <field name="released_by_id"/>
+          <field name="released_at"/>
+          <field name="release_reason"/>
+          <field name="currency_id"/></group></sheet></form>
+    </field>
+  </record>
+  <record id="exception_list" model="ir.ui.view">
+    <field name="name">gt.swol.exception.list</field>
+    <field name="model">gt.swol.exception</field>
+    <field name="arch" type="xml">
+      <list create="false" edit="false" delete="false"><field name="claim_id"/>
+          <field name="work_package_id"/>
+          <field name="exception_type"/>
+          <field name="severity"/>
+          <field name="requested_qty"/>
+          <field name="available_qty"/>
+          <field name="exposure_amount"/>
+          <field name="state"/></list>
+    </field>
+  </record>
+  <record id="exception_form" model="ir.ui.view">
+    <field name="name">gt.swol.exception.form</field>
+    <field name="model">gt.swol.exception</field>
+    <field name="arch" type="xml">
+      <form create="false" edit="false" delete="false"><sheet><group><field name="claim_id"/>
+          <field name="work_package_id"/>
+          <field name="exception_type"/>
+          <field name="severity"/>
+          <field name="requested_qty"/>
+          <field name="available_qty"/>
+          <field name="exposure_amount"/>
+          <field name="state"/>
+          <field name="claim_line_id"/>
+          <field name="description"/>
+          <field name="detected_by_id"/>
+          <field name="detected_at"/>
+          <field name="excess_qty"/>
+          <field name="agreed_rate"/>
+          <field name="requested_rate"/>
+          <field name="resolution_note"/>
+          <field name="resolved_at"/>
+          <field name="resolved_by_id"/>
+          <field name="currency_id"/></group></sheet></form>
+    </field>
+  </record>
+  <record id="certification_adjustment_list" model="ir.ui.view">
+    <field name="name">gt.swol.certification.adjustment.list</field>
+    <field name="model">gt.swol.certification.adjustment</field>
+    <field name="arch" type="xml">
+      <list create="false" edit="false" delete="false"><field name="correction_id"/>
+          <field name="source_id"/>
+          <field name="work_package_id"/>
+          <field name="reduced_qty"/>
+          <field name="reduced_amount"/>
+          <field name="approved_by_id"/>
+          <field name="approved_at"/></list>
+    </field>
+  </record>
+  <record id="certification_adjustment_form" model="ir.ui.view">
+    <field name="name">gt.swol.certification.adjustment.form</field>
+    <field name="model">gt.swol.certification.adjustment</field>
+    <field name="arch" type="xml">
+      <form create="false" edit="false" delete="false"><sheet><group><field name="correction_id"/>
+          <field name="source_id"/>
+          <field name="work_package_id"/>
+          <field name="reduced_qty"/>
+          <field name="reduced_amount"/>
+          <field name="approved_by_id"/>
+          <field name="approved_at"/>
+          <field name="company_id"/>
+          <field name="currency_id"/></group></sheet></form>
+    </field>
+  </record>
+  <menuitem id="menu_claims" parent="menu_ledger" name="Claims" sequence="30"/>
+  <record id="action_claim" model="ir.actions.act_window">
+    <field name="name">All Claims</field>
+    <field name="res_model">gt.swol.claim</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[]</field>
+  </record>
+  <menuitem id="menu_claim" parent="menu_claims" action="action_claim" sequence="1"/>
+  <record id="action_review" model="ir.actions.act_window">
+    <field name="name">Pending Review</field>
+    <field name="res_model">gt.swol.claim</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[('state','=','submitted')]</field>
+  </record>
+  <menuitem id="menu_review" parent="menu_claims" action="action_review" sequence="2"/>
+  <record id="action_reserved" model="ir.actions.act_window">
+    <field name="name">Approved Claims</field>
+    <field name="res_model">gt.swol.claim</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[('state','=','approved')]</field>
+  </record>
+  <menuitem id="menu_reserved" parent="menu_claims" action="action_reserved" sequence="3"/>
+  <record id="action_exceptions" model="ir.actions.act_window">
+    <field name="name">Claim Exceptions</field>
+    <field name="res_model">gt.swol.exception</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[]</field>
+  </record>
+  <menuitem id="menu_exceptions" parent="menu_claims" action="action_exceptions" sequence="4"/>
+  <record id="action_allocations" model="ir.actions.act_window">
+    <field name="name">Allocation History</field>
+    <field name="res_model">gt.swol.allocation</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[]</field>
+  </record>
+  <menuitem id="menu_allocations" parent="menu_claims" action="action_allocations" sequence="5"/>
+  <record id="action_reductions" model="ir.actions.act_window">
+    <field name="name">Source Reductions</field>
+    <field name="res_model">gt.swol.certification.adjustment</field>
+    <field name="view_mode">list,form</field>
+    <field name="domain">[]</field>
+  </record>
+  <menuitem id="menu_reductions" parent="menu_claims" action="action_reductions" sequence="6"/>
+</odoo>
