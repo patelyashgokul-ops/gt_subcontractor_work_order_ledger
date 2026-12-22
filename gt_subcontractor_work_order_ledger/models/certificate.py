@@ -10,13 +10,13 @@ from .progress import serialize
 def normalize(value):
     key = " ".join((value or "").split()).casefold()
     if not key or len(key) > 200:
-        raise ValidationError(_("Enter a reference of up to 200 characters."))
+        raise ValidationError("Enter a reference of up to 200 characters.")
     return key
 
 
 def allow(vals, keys):
     if vals.keys() - keys:
-        raise AccessError(_("Protected certificate fields cannot be changed."))
+        raise AccessError("Protected certificate fields cannot be changed.")
 
 
 class Protected(models.AbstractModel):
@@ -159,7 +159,8 @@ class Certificate(models.Model):
 
     def _change(self, state, message, **vals):
         if self.review_activity_id:
-            self.review_activity_id.action_feedback(feedback=message)
+            self.review_activity_id.action_done()
+            vals["review_activity_id"] = False
         super().write(dict(vals, state=state))
         self.message_post(body=message, subtype_xmlid="mail.mt_note")
         for records in (self.contract_id, self.work_order_id, self.line_ids.work_package_id):

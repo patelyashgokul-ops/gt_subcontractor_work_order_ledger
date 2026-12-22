@@ -122,8 +122,10 @@ class TestCertificate(LedgerCase):
         with self.assertRaises(ValidationError):
             r.action_reject()
         r.rejection_reason = "Recheck"
+        activity = r.review_activity_id
         r.action_reject()
-        self.assertFalse(r.review_activity_id.exists())
+        self.assertFalse(activity.exists().filtered("active"))
+        self.assertFalse(r.review_activity_id)
         c.action_reset_rejected_to_draft()
         c.line_ids.cumulative_measured_qty = 99
         self.approve(c)
@@ -247,3 +249,32 @@ class TestCertificate(LedgerCase):
         r.action_certify()
         self.assertEqual(self.o.completion_percentage, 75)
         self.assertEqual(self.c.completion_percentage, 75)
+
+    def test_form(self):
+        from odoo.tests import Form
+        form = Form(self.allowed(self.Cert, self.engineer))
+        form.contract_id = self.c
+        form.work_order_id = self.o
+        form.external_reference = "Form-QA"
+        form.reviewer_id = self.manager
+        with form.line_ids.new() as line:
+            line.work_package_id = self.p
+            line.measurement_reference = "BOOK"
+            line.cumulative_measured_qty = 15
+        c = form.save()
+        self.assertEqual(c.line_ids.incremental_measured_qty, 15)
+        self.attach(c.line_ids)
+        self.approve(c)
+
+    def test_context_defaults(self):
+        model = self.allowed(self.Cert, self.engineer).with_context(
+            default_state="certified", default_approved_by_id=self.engineer.id,
+            default_approval_date="2026-01-01", default_active=False)
+        c = model.create(dict(contract_id=self.c.id, work_order_id=self.o.id, external_reference="protected"))
+        self.assertEqual(c.state, "draft")
+        self.assertTrue(c.active)
+        self.assertFalse(c.approval_date or c.approved_by_id)
+        self.denied(self.allowed(self.env["gt.swol.certificate.line"], self.engineer, self.other).create,
+                    dict(certificate_id=c.id, work_package_id=self.p.id, measurement_reference="X", cumulative_measured_qty=10))
+        self.denied(self.allowed(self.c, self.engineer).action_prepare)
+        self.denied(self.allowed(self.c, self.engineer, self.other).action_history)
