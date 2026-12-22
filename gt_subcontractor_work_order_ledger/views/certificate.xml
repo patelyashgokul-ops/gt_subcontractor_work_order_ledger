@@ -128,6 +128,11 @@
                       <field name="certified_delta_amount"/>
                     </group>
                   </group>
+                  <group string="Claim history" invisible="state != 'certified'">
+                    <field name="allocation_ids" readonly="1"/>
+                    <field name="adjustment_ids" readonly="1"/>
+                    <field name="reduction_ids" readonly="1"/>
+                  </group>
                   <field name="evidence_ids" readonly="parent.state == 'submitted'">
                     <list editable="bottom" delete="false">
                       <field name="document" readonly="id"/>
@@ -199,3 +204,4 @@
   </record>
   <menuitem id="menu_correction" parent="certifications" action="action_correction" sequence="3"/>
 </odoo>
+
