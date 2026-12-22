@@ -191,7 +191,7 @@ class TestClaim(LedgerCase):
         self.denied(r.allocation_ids.create, {})
         self.denied(r.allocation_ids.write, {"allocated_qty": 0})
         self.denied(e.write, {"document": False})
-        doc = self.env["ir.attachment"].search([("res_model", "=", e._name), ("res_id", "=", e.id)])
+        doc = self.env["ir.attachment"].search([("res_model", "=", e._name), ("res_id", "=", e.id), ("res_field", "=", "document")])
         self.assertEqual(len(doc), 1)
         self.denied(doc.write, {"public": True})
         self.denied(doc.write, {"raw": b"tampered"})
@@ -283,4 +283,5 @@ class TestClaim(LedgerCase):
         repeat = self.submit(self.claim("RA", 1))
         self.assertEqual(repeat.exception_ids.severity, "warning")
         repeat.action_approve()
+
 

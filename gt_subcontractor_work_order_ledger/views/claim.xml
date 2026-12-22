@@ -97,11 +97,23 @@
           <field name="validation_status"/>
                   <field name="rate_difference" column_invisible="True"/>
                 </list>
+                <form delete="false">
+                  <group>
+                    <field name="work_package_id" readonly="id" domain="[('contract_id','=',parent.contract_id),('parent_state','=','draft')]"/>
+                    <field name="work_order_id"/>
+                    <field name="uom_id"/>
+                    <field name="available_claim_qty"/>
+                    <field name="requested_qty"/>
+                    <field name="requested_rate"/>
+                    <field name="agreed_rate"/>
+                    <field name="requested_amount"/>
+                  </group>
+                </form>
               </field>
               <field name="notes" readonly="state != 'draft'"/>
             </page>
             <page string="FIFO preview">
-              <field name="line_ids" readonly="1">
+              <field name="preview_line_ids" readonly="1">
                 <list><field name="work_package_id"/>
           <field name="certification_version"/>
           <field name="reservation_version"/>
@@ -289,3 +301,4 @@
   </record>
   <menuitem id="menu_reductions" parent="menu_claims" action="action_reductions" sequence="6"/>
 </odoo>
+

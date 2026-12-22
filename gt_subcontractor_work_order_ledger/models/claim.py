@@ -49,6 +49,7 @@ class Claim(models.Model):
     rejection_reason = fields.Text()
     notes = fields.Text()
     line_ids = fields.One2many("gt.swol.claim.line", "claim_id")
+    preview_line_ids = fields.One2many("gt.swol.claim.line", "claim_id", readonly=True)
     allocation_ids = fields.One2many("gt.swol.allocation", "claim_id")
     exception_ids = fields.One2many("gt.swol.exception", "claim_id")
     evidence_ids = fields.One2many("gt.swol.claim.evidence", "claim_id")
@@ -322,5 +323,6 @@ class Claim(models.Model):
         self._close_issues(self.exception_ids.filtered(lambda e: e.state == "open"), _("Cancelled"), "superseded")
         return self._change("cancelled", _("Cancelled. %s", self.cancellation_reason),
                             cancelled_by_id=self.env.uid, cancelled_at=fields.Datetime.now())
+
 
 
