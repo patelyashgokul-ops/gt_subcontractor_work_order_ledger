@@ -152,7 +152,8 @@ class ClaimLine(models.Model):
                 break
         if remaining and not excess:
             raise ValidationError(_("Insufficient eligible sources."))
-        snap = dict(certified=p.effective_certified_qty, protected=p.protected_allocated_qty, available=free,
+        snap = dict(package=p.id, certification_version=p.certification_version, reservation_version=p.reservation_version,
+                    certified=p.effective_certified_qty, protected=p.protected_allocated_qty, available=free,
                     value=p.available_certified_amount, requested=self.requested_qty, rate=self.requested_rate,
                     agreed=p.agreed_rate, subtotal=self.contractual_amount, plan=plan)
         if self.state == "submitted":
@@ -163,4 +164,5 @@ class ClaimLine(models.Model):
             if self.baseline != snap and not issues:
                 issues["Stale preview"] = 0
         return snap, "\n".join(details), issues
+
 

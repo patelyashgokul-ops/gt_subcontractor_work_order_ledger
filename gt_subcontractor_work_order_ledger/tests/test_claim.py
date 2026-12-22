@@ -206,6 +206,10 @@ class TestClaim(LedgerCase):
             self.claim("RA 1", 3)
 
     def test_input(self):
+        self.c.action_unprepare()
+        with self.assertRaises(ValidationError):
+            self.Claims.create(dict(contract_id=self.c.id, claim_reference="Unprepared"))
+        self.c.action_prepare()
         form = Form(self.Claims)
         form.contract_id = self.c
         form.claim_reference = "RA"
@@ -279,3 +283,4 @@ class TestClaim(LedgerCase):
         repeat = self.submit(self.claim("RA", 1))
         self.assertEqual(repeat.exception_ids.severity, "warning")
         repeat.action_approve()
+
