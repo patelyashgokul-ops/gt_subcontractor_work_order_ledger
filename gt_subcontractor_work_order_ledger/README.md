@@ -1,12 +1,14 @@
 # Subcontractor Work Order Ledger
 
-Development foundation for Odoo 20 Community. No activation or billing protection.
+Odoo 20 Community · Phase 2
+
+Certification is available. Subcontractor billing protection is not yet active.
 Install with Project, Purchase, Accounting and Mail. Assign ledger roles separately
 from native access to the relevant purchases, projects, vendors and products.
 Officers edit drafts. Managers check and cancel drafts and archive cancelled
 headers. Administrators combine both roles. Reader roles see company scope
 including prices. Native source access is required for source validation.
-Use standard private chatter attachments. Do not share public file links.
+Use the Evidence field on each measurement. Chatter files are not certification evidence.
 
 ## Draft policy
 
@@ -21,19 +23,75 @@ recreate it. Cancelled orders keep packages and their values but contribute
 zero to draft totals. Archiving changes no amounts or identities. Cancelled
 scope retains its PO and line reservations. No reopening or copies.
 
-The installation and company creation hooks provision only the two numbered
+The installation and company creation hooks provision the four numbered
 sequences per company with elevated sequence access. Allocation uses the
 caller's rights, exact company and standard PostgreSQL sequences. Gaps are
 expected. Standard foreign keys restrict deletion of referenced sources.
 
+## Preparing and certifying work
+
+1. A Project Manager checks coverage and selects Prepare Scope. Commercial
+   fields freeze while the contract stays in draft. Unprepare requires no
+   submitted or certified documents, including archived certificates.
+   Resolve mismatches at source. Never refresh a frozen package.
+2. A Site Engineer selects the prepared contract, work order and an independent
+   manager with native purchase and project access. The preparer also needs
+   native read rights for commercial checks. Use the exact supplier document
+   number, a measurement date and, optionally, the full measurement period.
+3. Enter one cumulative reading per package and open each row to attach files.
+   Saved identities are reserved permanently, even if cancelled or rejected.
+   References retain punctuation. Case folding and collapsed whitespace define
+   uniqueness within a subcontract for documents and a package for measurements.
+   Package and contract IDs each identify a single company. If an identity
+   itself is wrong, cancel the draft and record a new, distinct source.
+4. Submit for review. Any authorized independent manager may review. For a
+   partial award enter the accepted cumulative quantity and reviewer notes.
+   Reject with reasons or withdraw to change submitted measurements. Return
+   rejected records to draft and resubmit under the same identities.
+5. Use Create Correction on a certified source. A manager prepares and submits
+   a separately evidenced target cumulative reading for each affected package.
+   A different manager must certify it. Corrections are accepted exactly or
+   returned for revision. Measurement date never determines ledger ordering.
+
+Files are append-only, including draft uploads. Each upload belongs to one
+measurement. Repeat the upload on each applicable line. Named PDF, JPEG, PNG,
+TXT, CSV and XLSX files up to 20 MiB are checked for allowed type and SHA-256
+integrity. File checks are not malware scanning. No application safeguard
+can prevent unrestricted database or server administrators from changing data.
+Reference checks cannot establish the truth of physical measurements.
+
+## Ledger and Phase 3 handover
+
+The authority is gt.swol.certificate.line on certified parents, including
+archived parents. Use immutable line IDs for allocations and the certificate ID
+for the document. Sum certified_delta_qty per package, rounded with its UoM.
+Sum signed certified_delta_amount across a single currency. Each amount is
+the difference between currency-rounded cumulative values at the frozen rate.
+This telescopes to the original package value at completion. Order and contract
+percentages are value weighted. Package progress is quantity based.
+
+Lock the contract with _lock_scope(), then any certificate headers, then
+_lock_packages() for the full package set before financial decisions.
+Preparation also locks the purchase before packages. Each lock set is sorted
+by ID. The SQL row touch forces a new PostgreSQL row version even on child-only
+changes. Under repeatable read, a waiting transaction with an obsolete snapshot
+must retry the entire transaction. Re-read grouped approved events after locking.
+Compare both baseline quantity and latest event ID. Append version max + 1.
+Unique package and sequence pairs guard against duplicate events. Unsubmitted
+rows have no sequence. No scheduled summary is required.
+
+Phase 3 must extend Measurement._check_correction under these same locks.
+Re-read protected reservations and billed allocations at both package and
+source-event level. Reject any change that would leave less effective certified
+work than protected allocations. Reserve once with stable claim identities
+and enforce the invariant in both directions. No allocation capacity is
+available from this version. Phase 4 must revalidate scope and reconcile
+pre-existing vendor bills before activation.
+
 ## Later control requirements
 
 Introduce active, on-hold and closed states only alongside accounting controls.
-At activation freeze commercial snapshots, protect PO scope against reassignment,
-editing, deletion and cancellation, and serialize scope changes. Preserve stable
-package identities, site evidence and measurement references. Approved cumulative
-measurements can produce only the incremental accepted quantity, with no repeat
-credit. Approved certificates are immutable. Correct through later audited records.
+Retain the prepared commercial scope and the full certification history at activation.
 
 Keep original supplier claim references and prevent duplicates. Allocate only
 available approved certificate quantity. Approval reserves it before posting.
