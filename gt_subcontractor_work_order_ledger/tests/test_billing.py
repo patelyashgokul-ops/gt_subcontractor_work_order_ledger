@@ -402,3 +402,54 @@ class TestBilling(LedgerCase):
         self.assertEqual(new.state, "draft")
         self.money(c.reserved_amount, 360000)
         self.money(self.p.draft_billed, 360000)
+
+    def test_archived_registry(self):
+        service = self.make_service()
+        service.company_id = self.company
+        po = self.env["purchase.order"].create(dict(partner_id=self.vendor.id, currency_id=self.inr.id))
+        line = self.env["purchase.order.line"].create(dict(order_id=po.id, product_id=service.id, uom_id=self.unit.id,
+            product_qty=10, price_unit=120, tax_ids=[Command.clear()]))
+        po.button_confirm()
+        contract = self.contract(purchase_order_id=po.id)
+        self.package(self.order(contract), purchase_line_id=line.id)
+        contract.action_prepare()
+        self.env["gt.swol.billing.request"].create(dict(operation="evidence", agreement_id=contract.id,
+            document=dict(filename="decision.txt", content="c2l0ZQ=="))).action_apply()
+        contract.billing_file_ids._verify()
+        contract.action_activate()
+        contract.action_cancel_unused()
+        contract.active = False
+        with self.assertRaises(ValidationError):
+            po.action_create_invoice()
+        with self.assertRaises(ValidationError):
+            service.active = False
+        with self.assertRaises(ValidationError):
+            self.env["purchase.order.line"].create(dict(order_id=self.env["purchase.order"].create(
+                dict(partner_id=self.vendor.id)).id, product_id=service.id, product_qty=1, uom_id=self.unit.id))
+        self.c.action_activate()
+        with self.assertRaises(ValidationError):
+            self.c.action_cancel_unused()
+        self.assertEqual(self.c.state, "active")
+
+    def test_prior_credit_and_company(self):
+        with self.assertRaises(ValidationError):
+            with self.env.cr.savepoint():
+                self.env["account.move"].create(dict(move_type="in_refund", partner_id=self.vendor.id,
+                    invoice_line_ids=[Command.create(dict(product_id=self.service.id, quantity=1, price_unit=120))]))
+                self.c.action_activate()
+        self.assertFalse(self.c.enrollment_ids)
+        self.c.action_activate()
+        m = self.move(self.first.action_create_bill())
+        self.denied(self.allowed(self.first, self.accountant, self.other).action_billing_dialog)
+        self.denied(self.allowed(m, self.engineer).read, ["amount_residual"])
+        self.denied(self.allowed(self.first, self.engineer).action_billing_dialog)
+        self.denied(self.allowed(self.file, self.engineer).read, ["document"])
+        self.denied(self.allowed(self.c.enrollment_ids, self.admin, self.other).read, ["product_id"])
+        self.denied(self.allowed(self.first.attempt_ids, self.accountant, self.other).read, ["reference"])
+        self.denied(self.env["gt.swol.enrollment"].create, dict(contract_id=self.c.id, product_id=self.service.id))
+        with self.assertRaises(ValidationError):
+            self.env["account.move"].create(dict(move_type="in_invoice", partner_id=self.vendor.id,
+                invoice_origin=self.po.name))
+        with self.assertRaises(ValidationError):
+            self.env["account.move"].create(dict(move_type="in_invoice", partner_id=self.vendor.id,
+                invoice_line_ids=[Command.create(dict(product_id=self.service.id, quantity=1, price_unit=120))]))
