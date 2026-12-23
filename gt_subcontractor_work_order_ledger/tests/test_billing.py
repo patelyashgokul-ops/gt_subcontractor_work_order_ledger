@@ -218,3 +218,99 @@ class TestBilling(LedgerCase):
             c.action_credit("CR", "Error", False, bill.invoice_line_ids.id, 1)
         with self.assertRaises(ValidationError):
             c.action_create_bill("REP", "Error", self.file.id, True)
+
+    def test_foreign_multiple(self):
+        usd = self.env.ref("base.USD")
+        usd.active = True
+        self.env["res.currency.rate"].create(dict(company_id=self.company.id, currency_id=usd.id,
+            name=fields.Date.today(), rate=0.0125))
+        product = self.make_service()
+        product.company_id = self.company
+        po = self.env["purchase.order"].create(dict(company_id=self.company.id, partner_id=self.vendor.id,
+                                                    currency_id=usd.id))
+        plan, _other = self.env["account.analytic.plan"]._get_all_plans()
+        account = self.env["account.analytic.account"].create(dict(plan_id=plan.id, name="Flooring",
+                                                                  company_id=self.company.id))
+        for i in range(2):
+            self.env["purchase.order.line"].create(dict(order_id=po.id, product_id=product.id,
+                product_qty=10, price_unit=120, uom_id=self.unit.id, tax_ids=[Command.clear()],
+                analytic_distribution={str(account.id): 100.0}))
+        po.button_confirm()
+        self.c = self.contract(purchase_order_id=po.id)
+        self.o = self.order(self.c)
+        self.p = self.package(self.o, purchase_line_id=po.order_line[0].id)
+        with self.assertRaises(ValidationError):
+            self.c.action_prepare()
+        other = self.package(self.o, purchase_line_id=po.order_line[1].id, package_code="A4")
+        self.c.action_prepare()
+        self.approve(self.draft("X", 4))
+        claim = self.claim("FX", 1.25)
+        self.p = other
+        self.approve(self.draft("Y", 5))
+        claim.line_ids.create(dict(claim_id=claim.id, work_package_id=other.id, requested_qty=2, requested_rate=120))
+        claim = self.reserve(claim).with_env(self.env)
+        self.c.action_activate()
+        m = self.move(claim.action_create_bill())
+        self.assertEqual(len(m.invoice_line_ids), 2)
+        self.assertEqual(m.currency_id, usd)
+        self.assertEqual(m.invoice_line_ids.swol_claim_line_id, claim.line_ids)
+        m.action_post()
+        self.assertEqual(m.state, "posted")
+        self.assertEqual(m.amount_untaxed, 390)
+        self.assertEqual(sum(m.invoice_line_ids.mapped("balance")), usd._convert(390, self.inr, self.company, m.date))
+        for line in m.invoice_line_ids:
+            self.assertEqual(line.analytic_distribution, line.purchase_line_id.analytic_distribution)
+        self.assertEqual(self.c.net_billed, 390)
+
+    def test_preflight_and_links(self):
+        with self.assertRaises(ValidationError):
+            self.first.action_create_bill()
+        with self.assertRaises(AccessError):
+            self.c.with_context(allowed_company_ids=[self.other.id]).action_activate()
+        with patch.object(type(self.first), "_verify_reservations", side_effect=ValidationError("missing")):
+            with self.assertRaisesRegex(ValidationError, "missing"):
+                self.c.action_activate()
+        self.assertFalse(self.c.enrollment_ids)
+        self.service.purchase_ok = False
+        with self.assertRaises(ValidationError):
+            self.c.action_activate()
+        self.service.purchase_ok = True
+        self.c.action_activate()
+        for record, vals in ((self.line, dict(product_qty=22)), (self.line, dict(price_unit=125)),
+                             (self.service, dict(active=False)), (self.service, dict(company_id=False)),
+                             (self.po, dict(partner_id=self.make_vendor().id))):
+            with self.assertRaises(ValidationError):
+                record.write(vals)
+        with self.assertRaises(ValidationError):
+            self.line.unlink()
+        with self.assertRaises(ValidationError):
+            self.make_line(self.po)
+        c = self.claim("U", 2).with_env(self.env)
+        with self.assertRaises(ValidationError):
+            c.action_create_bill()
+        for vals in (dict(purchase_line_id=self.line.id), dict(product_id=self.service.id)):
+            with self.assertRaises(ValidationError):
+                self.env["account.move"].with_context(_swol_operation=True).create(dict(
+                    move_type="in_invoice", partner_id=self.vendor.id, invoice_line_ids=[Command.create(
+                        dict(quantity=1, price_unit=120, **vals))]))
+        self.denied(self.env["account.move"].create, dict(move_type="in_invoice", swol_claim_id=self.first.id))
+        self.denied(self.file.write, dict(name="Other"))
+        self.denied(self.file.unlink)
+        with self.assertRaises(ValidationError):
+            self.first.action_create_bill("new", "Error", self.file.id, True)
+        self.release(self.first)
+        with self.assertRaises(ValidationError):
+            self.first.action_create_bill()
+
+    def test_ordinary_refund(self):
+        self.c.action_activate()
+        invoice = self.env["account.move"].create(dict(move_type="in_invoice", partner_id=self.vendor.id,
+            invoice_date=fields.Date.today(), invoice_line_ids=[Command.create(dict(
+                product_id=self.make_service().id, quantity=3, price_unit=120))]))
+        invoice.action_post()
+        refund = invoice._reverse_moves([dict(invoice_date=fields.Date.today())])
+        refund.action_post()
+        self.assertEqual(refund.state, "posted")
+        self.assertEqual(refund.move_type, "in_refund")
+        self.assertFalse(refund.swol_attempt_id)
+
