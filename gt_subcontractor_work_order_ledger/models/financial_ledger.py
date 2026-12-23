@@ -74,6 +74,12 @@ class Claim(models.Model):
 class Contract(models.Model):
     _inherit = "gt.swol.contract"
 
+    def action_activation_document(self):
+        financial_access(self, "admin")
+        return dict(type="ir.actions.act_window", res_model="gt.swol.billing.request", view_mode="form",
+                    target="new", name=_("Activation evidence"), context=dict(default_agreement_id=self.id,
+                    default_operation="evidence"))
+
     def action_closure_dialog(self):
         financial_access(self, "admin")
         return dict(type="ir.actions.act_window", res_model="gt.swol.billing.request", view_mode="form",
@@ -87,7 +93,7 @@ class Request(models.TransientModel):
 
     company_id = fields.Many2one("res.company", required=True, default=lambda self: self.env.company)
     operation = fields.Selection([("bill", "Supplier invoice"), ("credit", "Credit note"),
-                                  ("replace", "Replacement"), ("cancel", "Cancel draft"), ("close", "Close")],
+                                  ("replace", "Replacement"), ("cancel", "Cancel draft"), ("close", "Close"), ("evidence", "Activation evidence")],
                                  required=True)
     claim_id = fields.Many2one("gt.swol.claim")
     agreement_id = fields.Many2one("gt.swol.contract")
@@ -100,6 +106,11 @@ class Request(models.TransientModel):
     def action_apply(self):
         self.ensure_one()
         self.check_access("read")
+        if self.operation == "evidence":
+            financial_access(self.agreement_id, "admin")
+            self.env["gt.swol.billing.evidence"].create(dict(contract_id=self.agreement_id.id,
+                                                            document=self.document))
+            return {"type": "ir.actions.act_window_close"}
         if self.operation == "close":
             self.agreement_id.action_close(self.reason or "")
             return {"type": "ir.actions.act_window_close"}

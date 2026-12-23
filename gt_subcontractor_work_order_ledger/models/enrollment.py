@@ -125,6 +125,9 @@ class Contract(models.Model):
                 if not PRODUCTION_VERIFIED:
                     raise ValidationError(_("Production billing is disabled pending financial verification."))
                 self._financial_scope(activation=self.state == "draft")
+            if target == "cancel" and (self._all_claims() or self.env["gt.swol.certificate"].with_context(
+                    active_test=False).search_count([("contract_id", "=", self.id)], limit=1)):
+                raise ValidationError(_("Only an unused agreement may be cancelled."))
             if target == "closed":
                 claims = self._all_claims()
                 if (not reason.strip() or self.pending_certificate_count or any(
@@ -144,6 +147,9 @@ class Contract(models.Model):
 
     def action_resume(self):
         return self._transition("hold", "active")
+
+    def action_cancel_unused(self):
+        return self._transition("active hold", "cancel")
 
     def action_close(self, reason=""):
         return self._transition("active hold", "closed", reason)

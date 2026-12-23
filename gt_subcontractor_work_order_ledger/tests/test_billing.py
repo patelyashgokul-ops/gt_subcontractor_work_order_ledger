@@ -376,7 +376,7 @@ class TestBilling(LedgerCase):
         self.c.action_resume()
         with self.assertRaises(ValidationError):
             c.action_credit(" cr-1 ", "Defect", self.file.id, src.id, 1)
-        c.active = False
+        self.allowed(c, self.admin).active = False
         self.money(self.p.net_billed, 348000)
         self.money(self.p.protected_reserved_amount, 360000)
         self.quantity(self.p.available_claim_qty, 2000)

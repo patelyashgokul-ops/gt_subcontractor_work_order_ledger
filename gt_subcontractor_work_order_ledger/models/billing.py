@@ -237,7 +237,7 @@ class Claim(models.Model):
             claim.has_draft_bill = any(m.state == "draft" for m in claim.attempt_ids.move_ids)
 
     has_draft_bill = fields.Boolean(compute="_has_draft", compute_sudo=True)
-    agreement_state = fields.Selection(related="contract_id.state")
+    agreement_state = fields.Selection(related="contract_id.state", string="Agreement status")
 
     def action_recheck_billing(self):
         self._lock_billing()

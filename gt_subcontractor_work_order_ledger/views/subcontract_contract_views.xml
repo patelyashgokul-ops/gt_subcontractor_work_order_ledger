@@ -29,6 +29,11 @@
           <button type="object" name="action_resume" string="Resume" groups="gt_subcontractor_work_order_ledger.group_admin" invisible="state != 'hold'"/>
           <button type="object" name="action_closure_dialog" string="Close" groups="gt_subcontractor_work_order_ledger.group_admin" invisible="state not in ['active','hold']"/>
           
+          <button name="action_activation_document" type="object" string="Attach activation evidence"
+                  groups="gt_subcontractor_work_order_ledger.group_admin" invisible="not prepared or state != 'draft'"/>
+          <button name="action_cancel_unused" type="object" string="Cancel unused agreement"
+                  groups="gt_subcontractor_work_order_ledger.group_admin" invisible="state not in ['active','hold']"
+                  confirm="Cancel permanently and retain product restrictions?"/>
           <button name="action_prepare" type="object" string="Prepare Scope" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not id or prepared or state != 'draft'"/>
           <button name="action_unprepare" type="object" string="Unprepare" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="not prepared or state != 'draft'"/>
           <button name="action_review" type="object" string="Check Draft" class="btn-primary" groups="gt_subcontractor_work_order_ledger.group_manager" invisible="prepared or not id or state != 'draft'"/>
@@ -103,6 +108,12 @@
                 <field name="awaiting_billing"/>
                 <field name="blocking_exception_count"/>
               </group></page>
+            <page string="Billing evidence" groups="gt_subcontractor_work_order_ledger.group_admin,gt_subcontractor_work_order_ledger.group_accountant,gt_subcontractor_work_order_ledger.group_auditor">
+              <field name="billing_file_ids" readonly="1">
+                <list create="false" delete="false"><field name="document"/><field name="name"/>
+                  <field name="digest"/><field name="create_uid"/><field name="create_date"/></list>
+              </field>
+            </page>
           </notebook>
           <group string="Certification Progress" invisible="not id" col="4">
             <field name="prepared"/><field name="pending_certificate_count"/>
