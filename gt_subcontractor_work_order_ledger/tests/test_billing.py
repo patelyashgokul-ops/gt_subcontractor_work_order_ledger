@@ -441,7 +441,7 @@ class TestBilling(LedgerCase):
         self.c.action_activate()
         m = self.move(self.first.action_create_bill())
         self.denied(self.allowed(self.first, self.accountant, self.other).action_billing_dialog)
-        self.denied(self.allowed(m, self.engineer).read, ["amount_residual"])
+        self.denied(self.allowed(m, self.user("officer")).read, ["amount_residual"])
         self.denied(self.allowed(self.first, self.engineer).action_billing_dialog)
         self.denied(self.allowed(self.file, self.engineer).read, ["document"])
         self.denied(self.allowed(self.c.enrollment_ids, self.admin, self.other).read, ["product_id"])
@@ -453,3 +453,37 @@ class TestBilling(LedgerCase):
         with self.assertRaises(ValidationError):
             self.env["account.move"].create(dict(move_type="in_invoice", partner_id=self.vendor.id,
                 invoice_line_ids=[Command.create(dict(product_id=self.service.id, quantity=1, price_unit=120))]))
+
+
+    def test_rounded_credit(self):
+        service = self.make_service()
+        service.company_id = self.company
+        po = self.env["purchase.order"].create(dict(partner_id=self.vendor.id, currency_id=self.inr.id))
+        line = self.env["purchase.order.line"].create(dict(order_id=po.id, product_id=service.id, uom_id=self.unit.id,
+            product_qty=1, price_unit=1.01, tax_ids=[Command.clear()]))
+        self.other.country_id = self.env.ref("base.us")
+        wrong = self.env["account.tax"].with_company(self.other).create(dict(
+            name="Other company", amount=5, type_tax_use="purchase", company_id=self.other.id))
+        from odoo.exceptions import UserError
+        with self.assertRaises(UserError):
+            line.tax_ids = [Command.set(wrong.ids)]
+        po.button_confirm()
+        self.c = self.contract(purchase_order_id=po.id)
+        self.o = self.order(self.c)
+        self.p = self.package(self.o, purchase_line_id=line.id)
+        self.c.action_prepare()
+        self.approve(self.draft("Fraction", 1))
+        c = self.reserve(self.claim("Small", 1, 1.01)).with_env(self.env)
+        self.c.action_activate()
+        m = self.move(c.action_create_bill())
+        m.action_post()
+        file = self.env["gt.swol.billing.evidence"].create(dict(
+            contract_id=self.c.id, document=dict(filename="supplier.txt", content="c2l0ZQ==")))
+        def credit(ref):
+            return self.move(c.action_credit(ref, "Partial", file.id, m.invoice_line_ids.id, 0.5))
+        credit("First").action_post()
+        self.money(c.posted_credits, 0.51)
+        with self.assertRaisesRegex(ValidationError, "Credit exceeds"):
+            credit("Second")
+        self.money(c.net_billed, 0.50)
+        self.money(c.reserved_amount, 1.01)
