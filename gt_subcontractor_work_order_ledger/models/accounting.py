@@ -118,7 +118,7 @@ class Move(models.Model):
                 self.company_id != claim.company_id or self.partner_id != claim.vendor_id or
                 self.currency_id != claim.currency_id or self.journal_id.type != "purchase" or
                 self.journal_id.company_id != claim.company_id or not self.invoice_date or
-                normalize(self.ref) != self.swol_reference or self.swol_tax_snapshot != self._tax_config() or
+                normalize(self.ref) != self.swol_reference or (self.swol_tax_snapshot or {}) != self._tax_config() or
                 self.fiscal_position_id.id != claim.purchase_order_id._prepare_invoice()["fiscal_position_id"] or
                 self.document_tax_mode != claim.purchase_order_id.document_tax_mode or
                 self.move_type not in ("in_invoice", "in_refund") or not self.invoice_line_ids or
