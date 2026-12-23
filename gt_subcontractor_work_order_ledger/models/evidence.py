@@ -8,7 +8,7 @@ from .certificate import allow
 _UPLOAD = object()
 _OWNER = "gt.swol.evidence"
 _CLAIM = "gt.swol.claim.evidence"
-_OWNERS = {_OWNER, _CLAIM}
+_OWNERS = {_OWNER, _CLAIM, "gt.swol.billing.evidence"}
 
 
 class Evidence(models.AbstractModel):

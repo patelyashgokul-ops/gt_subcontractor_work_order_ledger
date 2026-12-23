@@ -107,7 +107,7 @@ class Contract(models.Model):
         self._lock_scope()
         serialize(self.purchase_order_id)
         self.work_order_ids.package_ids._lock_packages()
-        if self.prepared == value:
+        if self.state != "draft" or self.prepared == value:
             raise ValidationError(_("Scope status already changed."))
         if value:
             self._review()
@@ -134,12 +134,12 @@ class Purchase(models.Model):
         # A buyer need not have ledger rights. Reveal only a yes/no refusal.
         orders = self.filtered(lambda order: order.state == "purchase")
         serialize(orders)
-        if orders and self.env["gt.swol.contract"].sudo().search_count([
+        if orders and self.env["gt.swol.contract"].sudo().with_context(active_test=False).search_count([
                 ("purchase_order_id", "in", orders.ids), ("prepared", "=", True)], limit=1):
             raise ValidationError(_("Commercial changes require an unprepared subcontract."))
 
     def write(self, vals):
-        if {"company_id", "currency_id", "partner_id", "state", "document_tax_mode"} & vals.keys():
+        if {"company_id", "currency_id", "partner_id", "state", "document_tax_mode", "fiscal_position_id"} & vals.keys():
             self.check_access("write")
             self._guard_enrollment()
         return super().write(vals)
@@ -156,7 +156,7 @@ class PurchaseLine(models.Model):
 
     def write(self, vals):
         if {"order_id", "product_qty", "price_unit", "uom_id", "product_id", "discount",
-                "tax_ids", "display_type", "product_uom_qty"} & vals.keys():
+                "tax_ids", "display_type", "product_uom_qty", "analytic_distribution", "is_downpayment", "document_tax_mode"} & vals.keys():
             self.check_access("write")
             (self.order_id | self.env["purchase.order"].browse(vals.get("order_id")))._guard_enrollment()
         return super().write(vals)

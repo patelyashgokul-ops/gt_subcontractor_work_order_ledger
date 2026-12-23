@@ -126,7 +126,7 @@ class Certificate(models.Model):
             order.check_access("read")
             contract = order.contract_id
             contract._lock_scope()
-            if not contract or not contract.prepared or order.state != "draft" or contract.id != v.get("contract_id"):
+            if not contract or (not source and contract.state not in ("draft", "active")) or not contract.prepared or order.state != "draft" or contract.id != v.get("contract_id"):
                 raise ValidationError(_("Select a work order from this prepared subcontract."))
             if source:
                 source.check_access("read")
@@ -187,7 +187,7 @@ class Certificate(models.Model):
 
     def _validate_measurement(self, final):
         contract = self.contract_id
-        if not contract.prepared or not self.line_ids or self.work_order_id.state != "draft":
+        if (not self.corrected_certificate_id and contract.state not in ("draft", "active")) or not contract.prepared or not self.line_ids or self.work_order_id.state != "draft":
             raise ValidationError(_("A prepared work order and measurement lines are required."))
         packages = self.line_ids.work_package_id
         packages._lock_packages()

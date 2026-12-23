@@ -8,7 +8,7 @@ class Contract(models.Model):
     _description = "Subcontract Agreement"
     _order = "id desc"
     _fixed = {"name", "purchase_order_id", "company_id", "currency_id", "vendor_id", "project_id"}
-    _derived = {"prepared", "work_order_count", "work_package_count", "contract_amount_untaxed", "validation_status"}
+    _derived = {"prepared", "work_order_count", "work_package_count", "contract_amount_untaxed", "validation_status", "enrollment_ids"}
 
     state = fields.Selection(tracking=True)
     company_id = fields.Many2one("res.company", required=True, index=True, default=lambda self: self.env.company)
@@ -83,7 +83,8 @@ class Contract(models.Model):
             raise ValidationError(_("Cancel the draft work orders first."))
 
     def _review(self):
-        self._editable()
+        if self.state == "draft":
+            self._editable()
         self._check_source()
         orders = self.work_order_ids.filtered(lambda o: o.state == "draft")
         if not orders or any(not o.package_ids for o in orders):

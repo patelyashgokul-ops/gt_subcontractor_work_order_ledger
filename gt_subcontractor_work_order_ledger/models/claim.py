@@ -99,7 +99,7 @@ class Claim(models.Model):
         batch, seen = [], set()
         for v, c in zip(vals_list, contracts):
             allow(v, self._inputs)
-            if not c or not c.prepared or c.company_id not in self.env.companies:
+            if not c or c.state not in ("draft", "active") or not c.prepared or c.company_id not in self.env.companies:
                 raise ValidationError(_("Select a prepared subcontract in an enabled company."))
             key = normalize(v.get("claim_reference"))
             if (c.id, key) in seen or self.with_context(active_test=False).search_count([
@@ -160,7 +160,7 @@ class Claim(models.Model):
     def _validate_claim(self, capture=False):
         self.ensure_one()
         c = self.contract_id
-        if not c.prepared or not self.line_ids or normalize(self.claim_reference) != self.normalized_claim_reference:
+        if c.state not in ("draft", "active") or not c.prepared or not self.line_ids or normalize(self.claim_reference) != self.normalized_claim_reference:
             raise ValidationError(_("Check the prepared agreement, reference and claim lines."))
         if bool(self.period_start) != bool(self.period_end) or self.period_start and self.period_start > self.period_end:
             raise ValidationError(_("Enter a complete, ordered billing period."))
