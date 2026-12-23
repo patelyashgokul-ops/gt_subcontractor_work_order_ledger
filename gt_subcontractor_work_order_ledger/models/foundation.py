@@ -80,7 +80,10 @@ class Scope(models.AbstractModel):
 
     def write(self, vals):
         self.check_access("write")
-        self._guard_scope()
+        if self._name == "gt.swol.contract" and set(vals) == {"active"}:
+            self._lock_scope()
+        else:
+            self._guard_scope()
         if set(vals) == {"active"}:
             self._require_role("manager")
             if any(getattr(r, "state", None) != "cancel" for r in self):

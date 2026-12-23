@@ -14,7 +14,7 @@ def normalize(value):
 
 def allow(vals, keys):
     if vals.keys() - keys:
-        raise AccessError(_("Protected ledger fields cannot be changed (%s).", ", ".join(sorted(vals.keys() - keys))))
+        raise AccessError("Protected ledger fields cannot be changed (%s)." % ", ".join(sorted(vals.keys() - keys)))
 
 
 class Protected(models.AbstractModel):
