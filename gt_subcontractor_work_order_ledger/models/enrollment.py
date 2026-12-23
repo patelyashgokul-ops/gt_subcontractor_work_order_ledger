@@ -158,7 +158,7 @@ class Purchase(models.Model):
 
 def protect(products):
     if enrolled(products, True):
-        raise ValidationError(_("Dedicated subcontract service configuration is protected."))
+        raise ValidationError("Dedicated subcontract service configuration is protected.")
 
 
 CONFIG = {"type", "purchase_ok", "company_id", "active", "uom_id", "purchase_method", "product_tmpl_id",

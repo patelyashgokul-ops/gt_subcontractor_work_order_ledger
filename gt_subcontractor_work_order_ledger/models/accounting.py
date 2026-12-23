@@ -67,7 +67,7 @@ class Move(models.Model):
             reject_links(self, vals)
             if self.swol_attempt_id and vals.keys() - {
                     "message_follower_ids", "message_partner_ids", "message_main_attachment_id",
-                    "activity_ids", "review_state", "is_move_sent", "checked", "payment_state",
+                    "activity_ids", "review_state", "is_move_sent", "checked", "matched_payment_ids",
                     "is_manually_modified", "sending_data", "needed_terms_dirty"}:
                 blocked()
         result = super().write(vals)
