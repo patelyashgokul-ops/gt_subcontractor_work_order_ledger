@@ -141,3 +141,80 @@ class TestBilling(LedgerCase):
         self.money(self.first.reserved_amount, 360000)
         self.release(self.first)
         self.money(self.first.reserved_amount, 0)
+
+    def test_history(self):
+        self.po.action_create_invoice()
+        old = self.po.invoice_ids
+        old.invoice_date = fields.Date.today()
+        for operation in (None, old.action_post, old.button_draft, old.button_cancel):
+            if operation:
+                operation()
+            with self.assertRaisesRegex(ValidationError, "Existing billing"):
+                self.c.action_activate()
+            self.assertFalse(self.c.enrollment_ids)
+            self.assertEqual(self.c.state, "draft")
+        self.assertFalse(self.first.attempt_ids)
+
+    def test_authority(self):
+        native = self.env.ref("account.group_account_invoice")
+        self.accountant.group_ids = [Command.link(native.id)]
+        self.admin.group_ids = [Command.link(native.id)]
+        auditor = self.user("auditor", True)
+        auditor.group_ids = [Command.link(native.id)]
+        self.allowed(self.c, self.admin).action_activate()
+        c = self.allowed(self.first, self.accountant)
+        self.denied(self.allowed(c, auditor).action_create_bill)
+        self.denied(self.allowed(c, self.accountant, self.other).action_create_bill)
+        self.denied(self.allowed(self.c.enrollment_ids, auditor).write, {"contract_id": False})
+        self.denied(self.env["account.move"].with_context(default_swol_attempt_id=1).create,
+                    dict(move_type="in_invoice"))
+        with patch.object(type(self.env["account.move"]), "_validate_swol", side_effect=ValidationError("late")):
+            with self.assertRaisesRegex(ValidationError, "late"):
+                c.action_create_bill()
+        self.assertFalse(c.attempt_ids)
+        bill = self.move(c.action_create_bill())
+        self.denied(self.allowed(bill, auditor).action_post)
+        self.denied(bill.write, dict(swol_attempt_id=False))
+        with self.assertRaises(ValidationError):
+            self.env["account.move.line"].create(dict(move_id=bill.id, product_id=self.service.id,
+                                                      quantity=1, price_unit=10))
+        with self.assertRaises(ValidationError):
+            (self.po | self.env["purchase.order"].create(dict(partner_id=self.vendor.id))).action_create_invoice()
+        self.c.action_hold()
+        with self.assertRaises(ValidationError):
+            bill._post(soft=False)
+        self.c.action_resume()
+        self.allowed(bill, self.accountant).action_post()
+        self.assertEqual(bill.state, "posted")
+        with self.assertRaises(ValidationError):
+            self.release(c)
+        with self.assertRaises(ValidationError):
+            self.c.action_close()
+        self.c.action_close("Remaining work withdrawn by customer")
+        self.assertEqual(self.c.state, "closed")
+        with self.assertRaises(ValidationError):
+            self.po.action_create_invoice()
+
+    def test_revalidation(self):
+        self.c.action_activate()
+        c = self.first
+        bill = self.move(c.action_create_bill())
+        self.tax.amount = 15
+        with self.assertRaises(ValidationError):
+            bill._post()
+        c.action_recheck_billing()
+        self.assertTrue(c.exception_ids.filtered(lambda e: e.state == "open"))
+        self.assertEqual(bill.state, "draft")
+        self.money(c.reserved_amount, 360000)
+        self.tax.amount = 18
+        c.action_recheck_billing()
+        self.assertFalse(c.exception_ids.filtered(lambda e: e.state == "open"))
+        bill.action_post()
+        self.assertEqual(bill.state, "posted")
+        for q in (0, -1, 3001):
+            with self.assertRaises(ValidationError):
+                c.action_credit("CR", "Error", self.file.id, bill.invoice_line_ids.id, q)
+        with self.assertRaises(ValidationError):
+            c.action_credit("CR", "Error", False, bill.invoice_line_ids.id, 1)
+        with self.assertRaises(ValidationError):
+            c.action_create_bill("REP", "Error", self.file.id, True)
