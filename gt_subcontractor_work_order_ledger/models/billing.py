@@ -5,7 +5,7 @@ from odoo.exceptions import ValidationError
 
 from .accounting import controlled
 from .certificate import normalize
-from .enrollment import financial_access
+from .enrollment import financial_access, financial_error
 from .progress import serialize
 
 
@@ -63,11 +63,13 @@ class Attempt(models.Model):
             lines = credits.invoice_line_ids.filtered(lambda l: l.swol_source_line_id == src)
             qty = src.product_uom_id.compare(sum(lines.mapped("quantity")), src.quantity)
             value = self.currency_id.compare_amounts(sum(lines.mapped("price_subtotal")), src.price_subtotal)
-            if qty > 0 or value > 0 or (qty == 0) != (value == 0):
-                raise ValidationError(_("Credit exceeds remaining quantity or value on %s.", src.name or src.product_id.display_name))
+            if qty > 0:
+                raise financial_error("Credit quantity overstatement", _("Credit exceeds remaining quantity on %s.", src.name))
+            if value > 0 or (qty == 0) != (value == 0):
+                raise financial_error("Credit amount overstatement", _("Credit exceeds remaining quantity or value on %s.", src.name or src.product_id.display_name))
             complete &= qty == 0
         if complete and self.currency_id.compare_amounts(sum(credits.mapped("amount_tax")), bill.amount_tax):
-            raise ValidationError(_("Full reversal requires matching tax amounts."))
+            raise financial_error("Incomplete full reversal", _("Full reversal requires matching tax amounts."))
         return complete
 
     def _prior_clear(self):
@@ -120,7 +122,10 @@ class Claim(models.Model):
         if self.contract_id.state not in (("active", "hold", "closed") if refund else ("active",)):
             raise ValidationError(_("Ordinary billing requires an active subcontract."))
         self.contract_id._financial_scope()
-        self._verify_reservations()
+        try:
+            self._verify_reservations()
+        except ValidationError as exc:
+            raise financial_error("Missing claim authorization", str(exc)) from exc
         if not self.line_ids or any(l.work_package_id.contract_id != self.contract_id or l.approved_qty <= 0
                                      for l in self.line_ids):
             raise ValidationError(_("Missing approved commercial quantities."))
@@ -131,7 +136,7 @@ class Claim(models.Model):
         super()._check_downstream()
         if any(m.state != "cancel" or m.posted_before or not m.swol_cancel_reason
                for m in self.sudo().attempt_ids.move_ids):
-            raise ValidationError(_("Accounting history prevents reservation release."))
+            raise financial_error("Protected reservation release conflict", _("Accounting history prevents reservation release."))
 
     def _open_move(self, move):
         move.ensure_one()
@@ -169,7 +174,7 @@ class Claim(models.Model):
                 raise ValidationError(_("Use the replacement workflow."))
             return self._open_move(prior.bill_id)
         if operation == "replace" and (not prior or prior.status not in ("cancel", "credited")):
-            raise ValidationError(_("Only a cancelled draft or fully credited bill can be replaced."))
+            raise financial_error("Duplicate replacement attempt", _("Only a cancelled draft or fully credited bill can be replaced."))
         doc = claim._document(reason, evidence) if operation != "bill" or evidence else False
         ref = reference or (claim.claim_reference if operation == "bill" else "")
         key = normalize(ref)
@@ -179,14 +184,14 @@ class Claim(models.Model):
                 ("company_id", "=", claim.company_id.id),
                 ("commercial_partner_id", "=", claim.vendor_id.commercial_partner_id.id),
                 ("move_type", "=", "in_refund" if refund else "in_invoice"), ("swol_reference", "=", key)]):
-            raise ValidationError(_("Duplicate supplier reference."))
+            raise financial_error("Duplicate vendor bill", _("Duplicate supplier reference."))
         lines = claim.line_ids
         if refund:
             if not prior or prior.status not in ("posted", "partial") or any(m.state == "draft" for m in prior.move_ids):
-                raise ValidationError(_("A posted bill without a pending credit is required."))
+                raise financial_error("Invalid credit source", _("A posted bill without a pending credit is required."))
             src = prior.bill_id.invoice_line_ids.filtered(lambda l: l.id == source_id)
             if (not src or not math.isfinite(quantity) or quantity <= 0 or src.product_uom_id.round(quantity) != quantity):
-                raise ValidationError(_("Choose an original line and positive credit quantity at unit precision."))
+                raise financial_error("Invalid credit source", _("Choose an original line and positive credit quantity at unit precision."))
             lines = src.swol_claim_line_id
         vals = claim.purchase_order_id._prepare_invoice()
         for cl in lines:
@@ -247,7 +252,7 @@ class Claim(models.Model):
         try:
             drafts = self.attempt_ids.move_ids.filtered(lambda m: m.state == "draft")
             if len(drafts) > 1:
-                raise ValidationError(_("Duplicate billing drafts."))
+                raise financial_error("Duplicate vendor bill", _("Duplicate billing drafts."))
             self._billing_check(bool(drafts and drafts.move_type == "in_refund"), True)
             for move in drafts:
                 move._validate_swol(True)
@@ -255,7 +260,7 @@ class Claim(models.Model):
             if not self.line_ids:
                 raise
             self.env["gt.swol.exception"]._append([dict(claim_line_id=self.line_ids[0].id,
-                exception_type="Billing reconciliation", severity="blocking", state="open", description=str(error),
+                exception_type="Billing / " + getattr(error, "billing_category", "Reconciliation discrepancy"), severity="blocking", state="open", description=str(error),
                 detected_at=fields.Datetime.now(), detected_by_id=self.env.uid)])
         self._close_issues(old, _("Rechecked financial conditions."), "superseded")
         return True

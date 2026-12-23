@@ -2,7 +2,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 from .certificate import normalize
-from .enrollment import enrolled, financial_access
+from .enrollment import enrolled, financial_access, financial_error
 from .progress import serialize
 
 # Never accept a serializable context flag as authority. Return records in the original environment.
@@ -24,7 +24,7 @@ def reject_links(records, vals):
 
 
 def blocked():
-    raise ValidationError("Use the approved claim workflow for dedicated subcontract billing.")
+    raise financial_error("Unauthorized billing attempt", "Use the approved claim workflow for dedicated subcontract billing.")
 
 
 class Move(models.Model):
@@ -124,22 +124,26 @@ class Move(models.Model):
         refund = self.move_type == "in_refund"
         claim._billing_check(refund, recheck)
         original = a.bill_id
+        if self.currency_id != claim.currency_id:
+            raise financial_error("Currency mismatch", _("Restore the purchase currency."))
+        if self.swol_reference != normalize(self.ref):
+            raise financial_error("Supplier reference", _("Supplier invoice reference changed."))
         if (self.state != "draft" or self.posted_before or self.auto_post != "no" or
                 self.company_id != claim.company_id or self.partner_id != claim.vendor_id or
-                self.currency_id != claim.currency_id or self.journal_id.type != "purchase" or
+                self.journal_id.type != "purchase" or
                 self.journal_id.company_id != claim.company_id or not self.invoice_date or self.invoice_cash_rounding_id or
-                normalize(self.ref) != self.swol_reference or (self.swol_tax_snapshot or {}) != self._tax_config() or
+                (self.swol_tax_snapshot or {}) != self._tax_config() or
                 self.fiscal_position_id.id != claim.purchase_order_id._prepare_invoice()["fiscal_position_id"] or
                 self.document_tax_mode != claim.purchase_order_id.document_tax_mode or
                 self.move_type not in ("in_invoice", "in_refund") or not self.invoice_line_ids or
                 a != claim.attempt_ids[:1] or not a._prior_clear()):
-            raise ValidationError(_("Check billing generation, references, taxes, supplier and currency."))
+            raise financial_error("Invalid billing generation", _("Check billing generation, references, taxes, supplier and currency."))
         self._check_company()
         if refund:
             if (original != self.reversed_entry_id or original.state != "posted" or
                     original.swol_attempt_id != a or not self.swol_reason or
                     any((original.swol_tax_snapshot or {}).get(k) != v for k, v in self._tax_config().items())):
-                raise ValidationError(_("Invalid original bill or changed credit taxes."))
+                raise financial_error("Invalid credit source", _("Invalid original bill or changed credit taxes."))
         elif self != original or self.reversed_entry_id or len(self.invoice_line_ids) != len(claim.line_ids):
             blocked()
         if refund or a.generation > 1 or self.swol_evidence_id:
@@ -154,10 +158,16 @@ class Move(models.Model):
             cl = line.swol_claim_line_id
             po = cl.purchase_line_id
             src = line.swol_source_line_id
-            if (line.display_type != "product" or not cl or cl.claim_id != claim or
-                    line.purchase_line_id != po or line.product_id != cl.product_id or
-                    line.product_uom_id != cl.uom_id or line.price_unit != cl.agreed_rate or line.discount or
-                    line.tax_ids != po.tax_ids or line.quantity <= 0 or
+            if not cl or cl.claim_id != claim:
+                raise financial_error("Missing claim authorization", _("Missing approved claim line."))
+            if not po or line.purchase_line_id != po or line.product_id != cl.product_id:
+                raise financial_error("Missing purchase traceability", _("Check purchase source for %s.", line.name))
+            if line.price_unit != cl.agreed_rate or line.discount:
+                raise financial_error("Rate mismatch", _("Restore the agreed rate for %s.", line.name))
+            if line.product_uom_id != cl.uom_id or line.quantity <= 0 or not refund and line.quantity != cl.approved_qty:
+                raise financial_error("Quantity mismatch", _("Check the approved quantity on %s.", line.name))
+            if (line.display_type != "product" or
+                    line.tax_ids != po.tax_ids or
                     line.currency_id != self.currency_id or
                     line.account_id != cl.product_id.product_tmpl_id.get_product_accounts(
                         fiscal_pos=self.fiscal_position_id)["expense"] or
@@ -170,9 +180,8 @@ class Move(models.Model):
                 if (not src or src.move_id != original or src.swol_claim_line_id != cl or
                         src.account_id != line.account_id or src.analytic_distribution != line.analytic_distribution):
                     blocked()
-            elif (src or line.quantity != cl.approved_qty or
-                  self.currency_id.compare_amounts(line.price_subtotal, cl.approved_amount)):
-                raise ValidationError(_("Quantity or amount differs from the approved claim."))
+            elif src or self.currency_id.compare_amounts(line.price_subtotal, cl.approved_amount):
+                raise financial_error("Monetary rounding conflict", _("Quantity or amount differs from the approved claim."))
         if self.currency_id.compare_amounts(self.amount_untaxed, sum(self.invoice_line_ids.mapped("price_subtotal"))):
             blocked()
         if refund:

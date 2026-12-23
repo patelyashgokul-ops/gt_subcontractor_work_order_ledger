@@ -8,6 +8,13 @@ from .progress import serialize
 PRODUCTION_VERIFIED = False
 
 
+def financial_error(category, message):
+    """Keep the user-facing native exception and a stable classification for revalidation."""
+    error = ValidationError(message)
+    error.billing_category = category
+    return error
+
+
 def financial_access(record, role="accountant"):
     record.ensure_one()
     record.check_access("read")
@@ -52,7 +59,10 @@ class Contract(models.Model):
     def _financial_scope(self, activation=False):
         if not self.prepared:
             raise ValidationError(_("Prepare the commercial scope first."))
-        self._review()
+        try:
+            self._review()
+        except ValidationError as exc:
+            raise financial_error("Purchase scope mismatch", str(exc)) from exc
         po = self.purchase_order_id
         packages = self.work_order_ids.filtered(lambda o: o.state == "draft").package_ids
         products = packages.product_id
@@ -68,7 +78,7 @@ class Contract(models.Model):
             if (not p.active or p.company_id != self.company_id or not p.purchase_ok or
                     p.purchase_method != "purchase" or not p.product_tmpl_id.get_product_accounts(
                         fiscal_pos=po.fiscal_position_id)["expense"]):
-                raise ValidationError(_("Use dedicated company services with ordered billing and expense accounts: %s", p.display_name))
+                raise financial_error("Product enrollment conflict", _("Use dedicated company services with ordered billing and expense accounts: %s", p.display_name))
         for line in packages.purchase_line_id:
             if line.is_downpayment or any(not t.active or t.company_id != self.company_id or
                                           t.type_tax_use != "purchase" for t in line.tax_ids):
@@ -79,7 +89,7 @@ class Contract(models.Model):
             return
         if enrolled(products) or self.env["purchase.order.line"].sudo().search_count([
                 ("product_id", "in", products.ids), ("order_id", "!=", po.id)], limit=1):
-            raise ValidationError(_("These services are already used by another purchase or subcontract."))
+            raise financial_error("Product enrollment conflict", _("These services are already used by another purchase or subcontract."))
         claims = self._all_claims()
         history = self.env["account.move.line"].sudo().search([
             "|", ("purchase_line_id", "in", po.order_line.ids), ("product_id", "in", products.ids)], limit=1).move_id
@@ -90,7 +100,7 @@ class Contract(models.Model):
             ("ref", "in", claims.mapped("claim_reference"))], limit=1)
         if history:
             history.with_env(self.env).check_access("read")
-            raise ValidationError(_("Existing billing history on %s: %s", po.name, history.mapped("display_name")))
+            raise financial_error("Existing billing before activation", _("Existing billing history on %s: %s", po.name, history.mapped("display_name")))
         for p in packages:
             if (p.purchase_line_id.qty_invoiced or p.available_claim_qty < 0 or p.remaining_work_qty < 0
                     or p.available_certified_amount < 0 or self.currency_id.compare_amounts(

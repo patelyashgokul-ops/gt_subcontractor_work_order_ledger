@@ -462,6 +462,7 @@ class TestBilling(LedgerCase):
         line = self.env["purchase.order.line"].create(dict(order_id=po.id, product_id=service.id, uom_id=self.unit.id,
             product_qty=1, price_unit=1.01, tax_ids=[Command.clear()]))
         self.other.country_id = self.env.ref("base.us")
+        self.env["account.chart.template"].try_loading("generic_coa", self.other)
         wrong = self.env["account.tax"].with_company(self.other).create(dict(
             name="Other company", amount=5, type_tax_use="purchase", company_id=self.other.id))
         from odoo.exceptions import UserError
