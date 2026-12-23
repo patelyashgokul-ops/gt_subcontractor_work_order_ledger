@@ -2,7 +2,7 @@
 
 Odoo 20 Community · Phase 3
 
-Certification is available. Subcontractor billing protection is not yet active.
+Preparing scope does not activate billing. Only explicitly enrolled agreements control supplier billing.
 Install with Project, Purchase, Accounting and Mail. Assign ledger roles separately
 from native access to the relevant purchases, projects, vendors and products.
 Officers edit drafts. Managers check and cancel drafts and archive cancelled
@@ -110,7 +110,7 @@ restores the full protected quantity. The approved snapshot remains visible.
 The claim register and allocation history are company ledger data. Supporting
 files are restricted to accountants, reviewers, administrators and auditors.
 
-## Financial policy and Phase 4 handover
+## Reservation and rounding policy
 
 gt.swol.allocation links claim_line_id to certificate_line_id. Each points to
 one header and the same frozen package. Sum allocated_qty and allocated_amount
@@ -139,14 +139,101 @@ Acquire contract, document header and sorted package locks before validation.
 Use the same row-version protocol as certification. Retry the whole transaction
 on serialization failure. Recompute current events and allocations. Use
 _validate_claim for preapproval and _verify_reservations under locks for
-downstream checks. Extend _check_downstream before enabling billing. Block
-release on accounting dependencies. Bill cancellation or a credit must never
-implicitly release work.
+downstream checks. The downstream guard rejects release unless
+all historical attempts are cancelled, never posted and carry a cancellation
+reason. A credit or a payment never restores claim capacity.
 
-Phase 4 must reconcile pre-existing bills before activation, generate standard
-account.move drafts idempotently, link account.move.line to claim, purchase
-line and allocations, recheck scope, subtotals and reservations at posting,
-and protect native purchase and managed-service billing routes. Handle draft
-cancellation, posted reversals, partial credits and controlled full replacement
-separately. Only accounting documents establish actual balances. Billing
-protection remains inactive.
+## Production enrollment
+
+Use a confirmed, dedicated service purchase with explicit company ownership.
+A service can occur on multiple lines of one order. Use ordered billing, a
+compatible purchase journal, a supplier payable account and mapped service
+expense accounts. Review the purchase taxes, fiscal position, analytical
+distribution and supplier before preparing scope. Existing financial usage,
+even cancelled usage, requires separate review outside this clean-start workflow.
+There is no conversion or automatic adoption of old invoices.
+
+An administrator with native billing access can attach the activation decision
+and select Activate billing on the prepared agreement. Switch to the agreement
+company first. Enrollment is permanent, including after hold, closure,
+cancellation and archival. Supplier bills must come through approved claims.
+A hold stops regular certification, approval and ordinary billing. Historical
+credits and evidenced corrections remain subject to the reservation ceiling.
+Close requires a reason and resolution of open commitments. Supplier payment
+is independent. Cancel unused agreement requires no claims or certificates.
+
+Managed products, purchase lines, claim links, reversal links and recognized
+supplier purchase origins are checked in the ORM. A hidden charge recorded
+with unrelated products or accounts and no recognizable relationship cannot
+reliably be identified. This add-on does not prevent database administrators
+or trusted server code from altering the system.
+
+## Billing an approval
+
+Assign Subcontract Accountant separately from native Billing, Purchase and
+Project access. Use the Billing page of the approved claim. Enter the actual
+supplier invoice reference and attach the invoice. A direct Create Bill call
+without a separate reference uses the evidenced claim as the invoice.
+Case folding and collapsed whitespace define uniqueness by company,
+commercial supplier and document type. Cancelled references remain reserved.
+
+Open the draft from its generation or Billing menu. Review native tax totals,
+journal and payment terms before posting. For an incorrect draft, cancel
+through the claim with a reason and document. Create a replacement with its
+own reference and supporting evidence. Managed drafts use the native purchase
+defaults and today's invoice date. Commercial edits, recurring billing,
+cash rounding and automatic future scheduling are unsupported. Resolve
+configuration errors before posting. Revalidate Billing records blocking
+problems against the approval. A rejected transaction leaves no separate
+audit entry. Revalidation supersedes previous findings only after another
+check. It never grants an override.
+
+Use Create Credit Note for one original line at a time. Supply a positive
+quantity in its original unit, an actual credit reference, reason and evidence.
+Post or cancel that credit draft before preparing the next one. The native
+vendor refund links the original through reversed_entry_id. The workflow does
+not invoke automatic cancellation or force payment reconciliation. An invoice
+can be replaced only after all commercial lines and native transaction-currency
+taxes reverse completely, or following a never-posted cancellation. Use the
+current approved quantity and original allocation history. A split that cannot
+reconcile in currency precision is refused. Credits require compatible original
+tax and account configuration. Resolve changes with Accounting before retrying.
+Native Odoo handles exchange rates, payment registration and settlement.
+
+## Financial sources for reporting
+
+- Scope uses contract_amount_untaxed and package contracted_qty, agreed_rate
+  and amount_untaxed. Use certified_amount_untaxed and effective_certified_qty
+  for certification. Use protected_reserved_amount and protected_allocated_qty
+  for reservations, available_certified_amount and available_claim_qty for
+  capacity. Include archived documents and corrections.
+- pending_claim_count and pending_requested_amount summarize submissions.
+  awaiting_billing counts distinct approvals without a current bill or with
+  cancelled drafts. Use claim billing_status for fully credited cases.
+- gt.swol.billing.attempt orders generations by claim and generation.
+  Follow bill_id, previous_id and move_ids. Each commercial account.move.line
+  links swol_claim_line_id, its allocation_ids, swol_package_id and
+  purchase_line_id. Refunds identify swol_source_line_id. Never multiply
+  invoice subtotals by joining to every certificate allocation.
+- draft_billed, gross_billed, posted_credits and net_billed use native
+  commercial line subtotals. Only packages expose draft_qty, gross_qty,
+  credited_qty and net_qty. Never aggregate unlike units or currencies.
+  certified_gap and protected_gap compare untaxed amounts to net billing.
+  Neither measures new claim eligibility. Use blocking_exception_count
+  and gt.swol.exception for open issues.
+- Ledger readers receive commercial aggregates. Read amount_tax, amount_total,
+  payment_state and amount_residual directly from authorized native moves.
+  A residual can include tax. Do not infer payment from an untaxed credit.
+  Preserve standard accounting ACLs and record rules in every drill-down.
+
+## Transaction discipline
+
+Acquire sorted contract rows first. Preparation and activation then lock the
+purchase, packages and applicable dedicated products. Claim operations
+lock document headers, packages, generations and moves in that order.
+The common contract row serializes modifications within a subcontract.
+Native supplier line creation and product changes touch company service
+product rows so an old transaction cannot miss an enrollment committed
+concurrently. The lock version update preserves write_date. Unrelated
+goods and shared products do not require that update. Retry whole transactions
+on PostgreSQL serialization errors. No financial business method commits.
