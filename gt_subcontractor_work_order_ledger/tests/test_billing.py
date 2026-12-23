@@ -465,13 +465,17 @@ class TestBilling(LedgerCase):
         self.env["account.chart.template"].try_loading("generic_coa", self.other)
         wrong = self.env["account.tax"].with_company(self.other).create(dict(
             name="Other company", amount=5, type_tax_use="purchase", company_id=self.other.id))
-        from odoo.exceptions import UserError
-        with self.assertRaises(UserError):
-            line.tax_ids = [Command.set(wrong.ids)]
+        line.tax_ids = [Command.set(wrong.ids)]
         po.button_confirm()
         self.c = self.contract(purchase_order_id=po.id)
         self.o = self.order(self.c)
         self.p = self.package(self.o, purchase_line_id=line.id)
+        self.c.action_prepare()
+        self.assertEqual(line.tax_ids, wrong)
+        with self.assertRaisesRegex(ValidationError, "purchase taxes"):
+            self.c.action_activate()
+        self.c.action_unprepare()
+        line.tax_ids = [Command.clear()]
         self.c.action_prepare()
         self.approve(self.draft("Fraction", 1))
         c = self.reserve(self.claim("Small", 1, 1.01)).with_env(self.env)
@@ -488,3 +492,18 @@ class TestBilling(LedgerCase):
             credit("Second")
         self.money(c.net_billed, 0.50)
         self.money(c.reserved_amount, 1.01)
+
+    def test_native_error(self):
+        from odoo.exceptions import UserError
+        from ..models.accounting import controlled
+        self.c.action_activate()
+        m = self.move(self.first.action_create_bill())
+        journal = self.env["account.journal"].create(dict(name="Dormant", type="purchase", code="DORM",
+                                                          company_id=self.company.id))
+        journal.active = False
+        with self.assertRaisesRegex(UserError, "archived journal"):
+            controlled(m).journal_id = journal
+            m._post(soft=False)
+        self.assertEqual(m.state, "draft")
+        self.assertFalse(m.swol_post_date)
+        self.money(self.first.reserved_amount, 360000)
