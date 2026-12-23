@@ -151,6 +151,9 @@ class Claim(models.Model):
     def action_create_bill(self, reference="", reason="", evidence=False, replacement=False):
         return self._generate(reference, reason, evidence, "replace" if replacement else "bill")
 
+    def action_replace_bill(self, reference, reason, evidence):
+        return self._generate(reference, reason, evidence, "replace")
+
     def action_credit(self, reference, reason, evidence, source_id, quantity):
         return self._generate(reference, reason, evidence, "credit", source_id, quantity)
 
@@ -170,6 +173,8 @@ class Claim(models.Model):
         doc = claim._document(reason, evidence) if operation != "bill" or evidence else False
         ref = reference or (claim.claim_reference if operation == "bill" else "")
         key = normalize(ref)
+        if operation == "bill" and key != claim.normalized_claim_reference and not doc:
+            raise ValidationError(_("Attach the supplier invoice for this separate reference."))
         if claim.env["account.move"].sudo().search_count([
                 ("company_id", "=", claim.company_id.id),
                 ("commercial_partner_id", "=", claim.vendor_id.commercial_partner_id.id),
@@ -201,7 +206,7 @@ class Claim(models.Model):
             vals.update(move_type="in_refund" if refund else "in_invoice", ref=ref, swol_reference=key,
                         reversed_entry_id=prior.bill_id.id if refund else False,
                         swol_attempt_id=attempt.id, invoice_date=fields.Date.context_today(claim),
-                        swol_reason=reason, swol_evidence_id=doc and doc.id, auto_post="no")
+                        swol_reason=reason or ("Supplier invoice" if doc else False), swol_evidence_id=doc and doc.id, auto_post="no")
             move = controlled(claim.env["account.move"]).create(vals)
             move.swol_tax_snapshot = move._tax_config()
             if not refund:
@@ -226,11 +231,23 @@ class Claim(models.Model):
             self.message_post(body=_("Cancelled draft %s: %s", draft.ref, reason))
         return True
 
+    @api.depends("attempt_ids.move_ids.state")
+    def _has_draft(self):
+        for claim in self:
+            claim.has_draft_bill = any(m.state == "draft" for m in claim.attempt_ids.move_ids)
+
+    has_draft_bill = fields.Boolean(compute="_has_draft", compute_sudo=True)
+    agreement_state = fields.Selection(related="contract_id.state")
+
     def action_recheck_billing(self):
         self._lock_billing()
+        if self.state != "approved":
+            raise ValidationError(_("Use claim validation before approval."))
         old = self.exception_ids.filtered(lambda e: e.state == "open" and e.exception_type.startswith("Billing"))
         try:
             drafts = self.attempt_ids.move_ids.filtered(lambda m: m.state == "draft")
+            if len(drafts) > 1:
+                raise ValidationError(_("Duplicate billing drafts."))
             self._billing_check(bool(drafts and drafts.move_type == "in_refund"), True)
             for move in drafts:
                 move._validate_swol(True)

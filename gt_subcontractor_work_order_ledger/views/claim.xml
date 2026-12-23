@@ -148,11 +148,13 @@
               <group><field name="billing_status"/><field name="approved_amount"/><field name="reserved_amount"/>
                 <field name="gross_billed"/><field name="posted_credits"/><field name="net_billed"/></group>
               <div groups="account.group_account_invoice">
+                <field name="has_draft_bill" invisible="1"/>
+                <field name="agreement_state" invisible="1"/>
                 <div groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="state != 'approved'">
-                  <button name="action_billing_dialog" type="object" string="Create Vendor Bill" context="{'operation':'bill'}" invisible="billing_status != 'none'"/>
-                  <button name="action_billing_dialog" type="object" string="Create Credit Note" context="{'operation':'credit'}" invisible="billing_status not in ['posted','partial']"/>
-                  <button name="action_billing_dialog" type="object" string="Create Replacement Bill" context="{'operation':'replace'}" invisible="billing_status not in ['credited','cancel']"/>
-                  <button name="action_billing_dialog" type="object" string="Cancel Draft" context="{'operation':'cancel'}" invisible="billing_status not in ['draft','posted','partial']"/>
+                  <button name="action_billing_dialog" type="object" string="Create Vendor Bill" context="{'operation':'bill'}" invisible="billing_status != 'none' or agreement_state != 'active'"/>
+                  <button name="action_billing_dialog" type="object" string="Create Credit Note" context="{'operation':'credit'}" invisible="has_draft_bill or billing_status not in ['posted','partial']"/>
+                  <button name="action_billing_dialog" type="object" string="Create Replacement Bill" context="{'operation':'replace'}" invisible="agreement_state != 'active' or billing_status not in ['credited','cancel']"/>
+                  <button name="action_billing_dialog" type="object" string="Cancel Draft" context="{'operation':'cancel'}" invisible="not has_draft_bill"/>
                   <button name="action_recheck_billing" type="object" string="Revalidate Billing"/>
                 </div>
                 <field name="attempt_ids" groups="gt_subcontractor_work_order_ledger.group_accountant,gt_subcontractor_work_order_ledger.group_admin,gt_subcontractor_work_order_ledger.group_auditor" readonly="1">

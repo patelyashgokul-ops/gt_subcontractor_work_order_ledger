@@ -3,6 +3,7 @@ from odoo.exceptions import AccessError, ValidationError
 
 from .certificate import normalize
 from .enrollment import enrolled, financial_access
+from .progress import serialize
 
 # Never accept a serializable context flag as authority. Return records in the original environment.
 _INTERNAL = object()
@@ -53,7 +54,7 @@ class Move(models.Model):
                 ("company_id", "=", move.company_id.id), ("vendor_id.commercial_partner_id", "=", move.commercial_partner_id.id),
                 "|", ("purchase_order_id.name", "=", move.invoice_origin), ("name", "=", move.invoice_origin)])
             if contracts:
-                serialize(contracts)
+                serialize(contracts.work_order_ids.package_ids.product_id)
                 if contracts.enrollment_ids:
                     blocked()
         self.line_ids._screen_lines(synchronize=False)
@@ -141,10 +142,14 @@ class Move(models.Model):
                 raise ValidationError(_("Invalid original bill or changed credit taxes."))
         elif self != original or self.reversed_entry_id or len(self.invoice_line_ids) != len(claim.line_ids):
             blocked()
-        if refund or a.generation > 1:
+        if refund or a.generation > 1 or self.swol_evidence_id:
             self.swol_evidence_id._verify()
             if self.swol_evidence_id.contract_id != claim.contract_id or not self.swol_reason:
                 blocked()
+        else:
+            claim.evidence_ids._verify()
+            if self.swol_reference != claim.normalized_claim_reference:
+                raise ValidationError(_("Provide the separate supplier invoice."))
         for line in self.invoice_line_ids:
             cl = line.swol_claim_line_id
             po = cl.purchase_line_id

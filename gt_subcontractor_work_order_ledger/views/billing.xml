@@ -1,4 +1,27 @@
 <odoo>
+  <record id="move_trace_form" model="ir.ui.view">
+    <field name="name">account.move.subcontract.trace</field>
+    <field name="model">account.move</field>
+    <field name="inherit_id" ref="account.view_move_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='invoice_line_ids']/list" position="inside">
+        <field name="swol_claim_line_id" optional="hide" groups="gt_subcontractor_work_order_ledger.group_reader"/>
+        <field name="swol_package_id" optional="hide" groups="gt_subcontractor_work_order_ledger.group_reader"/>
+        <field name="swol_source_line_id" optional="hide" groups="gt_subcontractor_work_order_ledger.group_reader"/>
+      </xpath>
+      <xpath expr="//field[@name='invoice_line_ids']/ancestor::notebook[1]" position="inside">
+        <page string="Subcontract" invisible="not swol_attempt_id" groups="gt_subcontractor_work_order_ledger.group_admin,gt_subcontractor_work_order_ledger.group_accountant,gt_subcontractor_work_order_ledger.group_auditor">
+          <group>
+            <group><field name="swol_contract_id"/><field name="swol_claim_id"/>
+              <field name="swol_attempt_id" groups="gt_subcontractor_work_order_ledger.group_admin,gt_subcontractor_work_order_ledger.group_accountant,gt_subcontractor_work_order_ledger.group_auditor"/>
+              <field name="swol_reason"/><field name="swol_cancel_reason" invisible="not swol_cancel_reason"/></group>
+            <group><field name="swol_post_user_id"/><field name="swol_post_date"/>
+              <field name="swol_cancel_user_id"/><field name="swol_cancel_date"/></group>
+          </group>
+        </page>
+      </xpath>
+    </field>
+  </record>
   <record id="request_form" model="ir.ui.view">
     <field name="name">gt.swol.billing.request.form</field>
     <field name="model">gt.swol.billing.request</field>
