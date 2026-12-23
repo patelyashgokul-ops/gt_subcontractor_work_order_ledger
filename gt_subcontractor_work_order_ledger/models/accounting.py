@@ -19,11 +19,11 @@ def controlled(records):
 def reject_links(records, vals):
     if any(k.startswith("swol_") for k in vals) or any(
             k.startswith("default_swol_") for k in records.env.context):
-        raise AccessError(_("Only approved billing operations may set ledger links."))
+        raise AccessError("Only approved billing operations may set ledger links.")
 
 
 def blocked():
-    raise ValidationError(_("Use the approved claim workflow for dedicated subcontract billing."))
+    raise ValidationError("Use the approved claim workflow for dedicated subcontract billing.")
 
 
 class Move(models.Model):
@@ -68,7 +68,7 @@ class Move(models.Model):
             if self.swol_attempt_id and vals.keys() - {
                     "message_follower_ids", "message_partner_ids", "message_main_attachment_id",
                     "activity_ids", "review_state", "is_move_sent", "checked", "payment_state",
-                    "is_manually_modified", "sending_data"}:
+                    "is_manually_modified", "sending_data", "needed_terms_dirty"}:
                 blocked()
         result = super().write(vals)
         if not internal(self) and {"move_type", "company_id", "reversed_entry_id", "invoice_line_ids", "line_ids"} & vals.keys():
@@ -225,7 +225,7 @@ class MoveLine(models.Model):
             return super().write(vals)
         reject_links(self, vals)
         if self.move_id.swol_attempt_id and vals.keys() - {
-                "matching_number", "full_reconcile_id", "reconciled", "amount_residual", "amount_residual_currency"}:
+                "matching_number", "full_reconcile_id", "epd_dirty", "discount_allocation_dirty"}:
             blocked()
         result = super().write(vals)
         if {"move_id", "purchase_line_id", "product_id", "display_type", "company_id"} & vals.keys():

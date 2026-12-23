@@ -36,7 +36,7 @@
               <field name="certificate_count" widget="statinfo" string="Certifications"/>
             </button>
           </div>
-          <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
+          <div class="alert alert-info" role="alert">Only activated agreements enforce dedicated service billing.</div>
           <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
           <field name="active" invisible="1"/>
           <div class="oe_title">
@@ -84,6 +84,16 @@
                 <field name="notes"/>
               </group>
             </page>
+          <page string="Billing"><group string="Untaxed billing">
+                <field name="draft_billed"/>
+                <field name="gross_billed"/>
+                <field name="posted_credits"/>
+                <field name="net_billed"/>
+                <field name="protected_gap"/>
+                <field name="certified_gap"/>
+                <field name="awaiting_billing"/>
+                <field name="blocking_exception_count"/>
+              </group></page>
           </notebook>
           <group string="Certification Progress" invisible="not id" col="4">
             <field name="prepared"/><field name="pending_certificate_count"/>
@@ -125,7 +135,7 @@
     <field name="view_mode">list,form</field>
     <field name="help" type="html">
       <p class="o_view_nocontent_smiling_face">Define a site or work area under a draft agreement.</p>
-      <p>Development preview. No billing controls.</p>
+      <p>Prepare scope before enrolling dedicated services.</p>
     </field>
   </record>
 </odoo>

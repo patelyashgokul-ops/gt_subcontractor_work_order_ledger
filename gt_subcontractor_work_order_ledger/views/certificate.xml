@@ -58,7 +58,7 @@
         <sheet>
           <field name="can_edit" invisible="1"/>
           <field name="can_review" invisible="1"/>
-          <div class="alert alert-info" role="alert">Certification is available. Subcontractor billing protection is not yet active.</div>
+          <div class="alert alert-info" role="alert">Only activated agreements enforce dedicated service billing.</div>
           <h1>
             <span invisible="id">New measurement</span>
             <field name="name" required="0" placeholder="New measurement" invisible="not id"/>

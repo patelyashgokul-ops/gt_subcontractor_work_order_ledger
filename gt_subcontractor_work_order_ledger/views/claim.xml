@@ -143,6 +143,26 @@
           <field name="cancelled_at"/></group>
               <field name="submission_history"/>
             </page>
+            <page string="Billing" invisible="not id">
+              <div class="alert alert-info" role="alert">Credit notes do not automatically release certified claim quantities.</div>
+              <group><field name="billing_status"/><field name="approved_amount"/><field name="reserved_amount"/>
+                <field name="gross_billed"/><field name="posted_credits"/><field name="net_billed"/></group>
+              <div groups="account.group_account_invoice">
+                <div groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="state != 'approved'">
+                  <button name="action_billing_dialog" type="object" string="Create Vendor Bill" context="{'operation':'bill'}" invisible="billing_status != 'none'"/>
+                  <button name="action_billing_dialog" type="object" string="Create Credit Note" context="{'operation':'credit'}" invisible="billing_status not in ['posted','partial']"/>
+                  <button name="action_billing_dialog" type="object" string="Create Replacement Bill" context="{'operation':'replace'}" invisible="billing_status not in ['credited','cancel']"/>
+                  <button name="action_billing_dialog" type="object" string="Cancel Draft" context="{'operation':'cancel'}" invisible="billing_status not in ['draft','posted','partial']"/>
+                  <button name="action_recheck_billing" type="object" string="Revalidate Billing"/>
+                </div>
+                <field name="attempt_ids" groups="gt_subcontractor_work_order_ledger.group_accountant,gt_subcontractor_work_order_ledger.group_admin,gt_subcontractor_work_order_ledger.group_auditor" readonly="1">
+                  <list create="false" edit="false" delete="false">
+                    <field name="generation"/><field name="reference"/><field name="bill_id" widget="many2one"/>
+                    <field name="status"/><field name="gross"/><field name="credited"/><field name="net"/>
+                  </list>
+                </field>
+              </div>
+            </page>
           </notebook>
         </sheet>
         <chatter/>

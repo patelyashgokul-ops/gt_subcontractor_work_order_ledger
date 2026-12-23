@@ -23,6 +23,7 @@
         "views/subcontract_menus.xml",
         "views/certificate.xml",
         "views/claim.xml",
+        "views/billing.xml",
     ],
     "application": True,
     "installable": True,

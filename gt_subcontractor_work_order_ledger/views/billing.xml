@@ -1,0 +1,83 @@
+<odoo>
+  <record id="request_form" model="ir.ui.view">
+    <field name="name">gt.swol.billing.request.form</field>
+    <field name="model">gt.swol.billing.request</field>
+    <field name="arch" type="xml">
+      <form>
+        <group>
+          <field name="operation" readonly="1"/>
+          <field name="agreement_id" readonly="1" invisible="operation != 'close'"/>
+          <field name="claim_id" readonly="1" invisible="operation == 'close'"/>
+          <field name="reference" invisible="operation in ['close','cancel']" required="operation in ['bill','credit','replace']"/>
+          <field name="source_id" invisible="operation != 'credit'" required="operation == 'credit'"
+                 domain="[('swol_claim_line_id.claim_id','=',claim_id),('parent_state','=','posted'),('move_id.move_type','=','in_invoice')]"/>
+          <field name="quantity" invisible="operation != 'credit'" required="operation == 'credit'"/>
+          <field name="reason" required="operation != 'bill'"/>
+          <field name="document" invisible="operation == 'close'" required="operation != 'close'"/>
+        </group>
+        <footer><button name="action_apply" type="object" string="Confirm" class="btn-primary"/>
+          <button special="cancel" string="Discard"/></footer>
+      </form>
+    </field>
+  </record>
+  <record id="attempt_form" model="ir.ui.view">
+    <field name="name">gt.swol.billing.attempt.form</field>
+    <field name="model">gt.swol.billing.attempt</field>
+    <field name="arch" type="xml">
+      <form create="false" delete="false" edit="false"><sheet>
+        <group><field name="claim_id"/><field name="generation"/><field name="previous_id"/><field name="reason"/>
+          <field name="create_uid"/><field name="create_date"/><field name="bill_id"/><field name="status"/></group>
+        <field name="move_ids"><list><field name="ref"/><field name="move_type"/><field name="state"/>
+          <field name="amount_untaxed"/><field name="amount_tax"/><field name="amount_total"/>
+          <field name="amount_residual"/><field name="payment_state"/><field name="swol_reason"/>
+          <field name="swol_cancel_reason"/><field name="swol_evidence_id"/></list></field>
+      </sheet></form>
+    </field>
+  </record>
+  <record id="enrollment_list" model="ir.ui.view">
+    <field name="name">gt.swol.enrollment.list</field>
+    <field name="model">gt.swol.enrollment</field>
+    <field name="arch" type="xml">
+      <list create="false" delete="false" edit="false"><field name="product_id"/><field name="contract_id"/>
+        <field name="company_id"/><field name="status"/><field name="create_uid"/><field name="create_date"/></list>
+    </field>
+  </record>
+  <menuitem id="menu_billing" parent="menu_ledger" name="Billing" sequence="40" groups="group_accountant,group_admin,group_auditor"/>
+  <menuitem id="menu_configuration" parent="menu_ledger" name="Configuration" sequence="50" groups="group_admin"/>
+  <record id="action_ready" model="ir.actions.act_window">
+    <field name="name">Ready to Bill</field><field name="res_model">gt.swol.claim</field>
+    <field name="view_mode">list,form</field><field name="domain">[('state','=','approved'),('contract_id.state','=','active'),('attempt_ids','=',False)]</field>
+    <field name="context">{'create': False, 'active_test': False}</field>
+  </record>
+  <menuitem id="menu_ready" parent="menu_billing" action="action_ready" sequence="1"/>
+  <record id="action_draft_bills" model="ir.actions.act_window">
+    <field name="name">Draft Vendor Bills</field><field name="res_model">account.move</field>
+    <field name="view_mode">list,form</field><field name="domain">[('swol_attempt_id','!=',False),('move_type','=','in_invoice'),('state','=','draft')]</field>
+    <field name="context">{'create': False, 'active_test': False}</field>
+  </record>
+  <menuitem id="menu_draft_bills" parent="menu_billing" action="action_draft_bills" sequence="2" groups="account.group_account_invoice"/>
+  <record id="action_bills" model="ir.actions.act_window">
+    <field name="name">Posted Vendor Bills</field><field name="res_model">account.move</field>
+    <field name="view_mode">list,form</field><field name="domain">[('swol_attempt_id','!=',False),('move_type','=','in_invoice'),('state','=','posted')]</field>
+    <field name="context">{'create': False, 'active_test': False}</field>
+  </record>
+  <menuitem id="menu_bills" parent="menu_billing" action="action_bills" sequence="3" groups="account.group_account_invoice"/>
+  <record id="action_credits" model="ir.actions.act_window">
+    <field name="name">Credit Notes</field><field name="res_model">account.move</field>
+    <field name="view_mode">list,form</field><field name="domain">[('swol_attempt_id','!=',False),('move_type','=','in_refund')]</field>
+    <field name="context">{'create': False, 'active_test': False}</field>
+  </record>
+  <menuitem id="menu_credits" parent="menu_billing" action="action_credits" sequence="4" groups="account.group_account_invoice"/>
+  <record id="action_billing_issues" model="ir.actions.act_window">
+    <field name="name">Billing Exceptions</field><field name="res_model">gt.swol.exception</field>
+    <field name="view_mode">list,form</field><field name="domain">[('exception_type','=like','Billing%')]</field>
+    <field name="context">{'create': False, 'active_test': False}</field>
+  </record>
+  <menuitem id="menu_billing_issues" parent="menu_billing" action="action_billing_issues" sequence="5"/>
+  <record id="action_products" model="ir.actions.act_window">
+    <field name="name">Managed Service Products</field><field name="res_model">gt.swol.enrollment</field>
+    <field name="view_mode">list</field><field name="domain">[]</field>
+    <field name="context">{'create': False, 'active_test': False}</field>
+  </record>
+  <menuitem id="menu_products" parent="menu_configuration" action="action_products" sequence="6"/>
+</odoo>
