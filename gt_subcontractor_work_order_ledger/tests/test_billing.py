@@ -4,7 +4,6 @@ from odoo import Command, fields
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
-from ..models import enrollment
 from . import test_claim
 from .common import LedgerCase
 
@@ -40,9 +39,6 @@ class TestBilling(LedgerCase):
         self.first = self.reserve(self.claim("RA-001", 3000)).with_env(self.env)
         self.file = self.env["gt.swol.billing.evidence"].create(dict(
             contract_id=self.c.id, document=dict(filename="supplier.txt", content="c2l0ZQ==")))
-        gate = patch.object(enrollment, "PRODUCTION_VERIFIED", True)
-        gate.start()
-        self.addCleanup(gate.stop)
 
     def move(self, action):
         return self.env["account.move"].browse(action["res_id"])

@@ -46,7 +46,7 @@ class Move(models.Model):
     _unique_supplier = models.Constraint("UNIQUE(company_id, commercial_partner_id, move_type, swol_reference)",
                                          "Supplier document reference already used.")
 
-    def _screen_unmanaged(self):
+    def _screen_unmanaged(self, synchronize=False):
         if self.sudo().reversed_entry_id.swol_attempt_id:
             blocked()
         for move in self.filtered(lambda m: m.invoice_origin and m.move_type in ("in_invoice", "in_refund", "in_receipt")):
@@ -57,7 +57,7 @@ class Move(models.Model):
                 serialize(contracts.work_order_ids.package_ids.product_id)
                 if contracts.enrollment_ids:
                     blocked()
-        self.line_ids._screen_lines(synchronize=False)
+        self.line_ids._screen_lines(synchronize=synchronize)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -81,7 +81,7 @@ class Move(models.Model):
                 blocked()
         result = super().write(vals)
         if not internal(self) and {"move_type", "company_id", "reversed_entry_id", "invoice_origin", "invoice_line_ids", "line_ids"} & vals.keys():
-            self._screen_unmanaged()
+            self._screen_unmanaged(synchronize="move_type" in vals)
         return result
 
     def copy(self, default=None):
@@ -228,11 +228,9 @@ class MoveLine(models.Model):
         if self.swol_claim_line_id or self.move_id.swol_attempt_id:
             blocked()
         lines = self.sudo()
-        if lines.purchase_line_id and enrolled(lines.purchase_line_id.product_id):
-            blocked()
         products = lines.filtered(lambda l: l.move_id.move_type in (
             "in_invoice", "in_refund", "in_receipt", "entry")).product_id
-        if enrolled(products, synchronize):
+        if enrolled(products | lines.purchase_line_id.product_id, synchronize):
             blocked()
 
     @api.model_create_multi

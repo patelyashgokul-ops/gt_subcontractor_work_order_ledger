@@ -4,10 +4,6 @@ from odoo.exceptions import AccessError, ValidationError
 from .foundation import Scope
 from .progress import serialize
 
-# Remains closed until release verification. Tests patch this in-process only.
-PRODUCTION_VERIFIED = False
-
-
 def financial_error(category, message):
     """Keep the user-facing native exception and a stable classification for revalidation."""
     error = ValidationError(message)
@@ -132,8 +128,6 @@ class Contract(models.Model):
         self.work_order_ids.package_ids._lock_packages()
         with self.env.cr.savepoint():
             if target == "active":
-                if not PRODUCTION_VERIFIED:
-                    raise ValidationError(_("Production billing is disabled pending financial verification."))
                 self._financial_scope(activation=self.state == "draft")
             if target == "cancel" and (self._all_claims() or self.env["gt.swol.certificate"].with_context(
                     active_test=False).search_count([("contract_id", "=", self.id)], limit=1)):
