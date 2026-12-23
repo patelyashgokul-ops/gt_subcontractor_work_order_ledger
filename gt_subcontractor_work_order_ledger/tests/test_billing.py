@@ -314,3 +314,91 @@ class TestBilling(LedgerCase):
         self.assertEqual(refund.move_type, "in_refund")
         self.assertFalse(refund.swol_attempt_id)
 
+
+    def test_posting_boundary(self):
+        # Simulate inconsistent drafts from another trusted server extension.
+        # Every mutation rolls back before the next check.
+        from ..models.accounting import controlled
+        self.c.action_activate()
+        c = self.first
+        m = self.move(c.action_create_bill())
+        line = m.invoice_line_ids
+        for record, change in ((line, dict(quantity=3001)), (line, dict(price_unit=125)),
+                               (line, dict(purchase_line_id=False)), (line, dict(swol_claim_line_id=False)),
+                               (m, dict(partner_id=self.make_vendor().id)), (m, dict(currency_id=self.env.ref("base.USD").id)),
+                               (m, dict(ref="Changed"))):
+            with self.subTest(change=change), self.assertRaises(ValidationError):
+                controlled(record).write(change)
+                m._post(soft=False)
+            self.assertEqual(m.state, "draft")
+        with patch.object(type(c), "_verify_reservations", side_effect=ValidationError("missing allocation")):
+            with self.assertRaisesRegex(ValidationError, "missing allocation"):
+                m.action_post()
+        self.money(c.reserved_amount, 360000)
+        self.company.purchase_lock_date = fields.Date.today()
+        m.action_post()
+        self.assertGreater(m.date, self.company.purchase_lock_date)
+        with self.assertRaises(ValidationError):
+            m._post(soft=False)
+        self.money(c.net_billed, 360000)
+
+    def test_credit_authority(self):
+        from ..models.accounting import controlled
+        self.c.action_activate()
+        c = self.first
+        m = self.move(c.action_create_bill())
+        m.action_post()
+        src = m.invoice_line_ids
+        auditor = self.user("auditor", True)
+        auditor.group_ids = [Command.link(self.env.ref("account.group_account_invoice").id)]
+        params = ("CR-1", "Defect", self.file.id, src.id, 100)
+        self.denied(self.allowed(c, auditor).action_credit, *params)
+        self.denied(c.with_context(allowed_company_ids=self.other.ids).action_credit, *params)
+        self.denied(self.allowed(c, auditor).action_cancel_bill, "No", self.file.id)
+        for vals in (("CR", "Defect", self.file.id, -1, 1), ("CR", "", self.file.id, src.id, 1)):
+            with self.assertRaises(ValidationError):
+                c.action_credit(*vals)
+        cr = self.move(c.action_credit(*params))
+        self.denied(self.allowed(cr, auditor).action_post)
+        with self.assertRaises(ValidationError):
+            c.action_credit("Second", "Defect", self.file.id, src.id, 200)
+        for record, vals in ((cr.invoice_line_ids, dict(price_unit=121)), (cr.invoice_line_ids, dict(quantity=3500)),
+                             (cr.invoice_line_ids, dict(swol_source_line_id=False)), (cr, dict(reversed_entry_id=False)),
+                             (cr, dict(currency_id=self.env.ref("base.USD").id))):
+            with self.subTest(vals=vals), self.assertRaises(ValidationError):
+                controlled(record).write(vals)
+                cr._post(soft=False)
+            self.assertEqual(cr.state, "draft")
+            self.money(c.net_billed, 360000)
+        self.c.action_hold()
+        cr.action_post()
+        self.money(c.net_billed, 348000)
+        self.c.action_resume()
+        with self.assertRaises(ValidationError):
+            c.action_credit(" cr-1 ", "Defect", self.file.id, src.id, 1)
+        c.active = False
+        self.money(self.p.net_billed, 348000)
+        self.money(self.p.protected_reserved_amount, 360000)
+        self.quantity(self.p.available_claim_qty, 2000)
+
+    def test_new_generation(self):
+        self.c.action_activate()
+        c = self.first
+        wizard = self.env["gt.swol.billing.request"].create(dict(operation="bill", claim_id=c.id,
+            reference="Invoice  A", document=dict(filename="Invoice.txt", content="c2l0ZQ==")))
+        m = self.move(wizard.action_apply())
+        self.assertEqual(m.swol_reference, "invoice a")
+        self.assertEqual(m.ref, "Invoice  A")
+        self.assertEqual(c.claim_reference, "RA-001")
+        c.action_cancel_bill("Supplier correction", self.file.id)
+        self.assertEqual(m.swol_cancel_user_id, self.env.user)
+        for vals in (("invoice a", "Replacement", self.file.id), ("Next", "", self.file.id),
+                     ("Next", "Correction", False)):
+            with self.assertRaises(ValidationError):
+                c.action_replace_bill(*vals)
+        new = self.move(c.action_replace_bill("Next", "Correction", self.file.id))
+        self.assertEqual(new.swol_attempt_id.previous_id.bill_id, m)
+        self.assertEqual(m.state, "cancel")
+        self.assertEqual(new.state, "draft")
+        self.money(c.reserved_amount, 360000)
+        self.money(self.p.draft_billed, 360000)
