@@ -110,6 +110,16 @@ class TestBilling(LedgerCase):
         self.quantity(self.p.available_claim_qty, 0)
         self.money(self.c.protected_reserved_amount, 600000)
         self.money(self.c.net_billed, 600000)
+        self.money(self.c.gross_billed, 960000)
+        self.money(self.c.posted_credits, 360000)
+        self.money(self.c.certified_amount_untaxed, 600000)
+        self.money(self.c.contract_amount_untaxed, 1200000)
+        self.quantity(self.p.contracted_qty, 10000)
+        self.quantity(self.p.effective_certified_qty, 5000)
+        self.quantity(self.p.protected_allocated_qty, 5000)
+        self.quantity(self.p.net_qty, 5000)
+        self.quantity(self.p.gross_qty, 8000)
+        self.quantity(self.p.credited_qty, 3000)
 
     def test_controls(self):
         self.denied(self.allowed(self.c, self.manager).action_activate)
@@ -319,6 +329,9 @@ class TestBilling(LedgerCase):
         c = self.first
         m = self.move(c.action_create_bill())
         line = m.invoice_line_ids
+        with self.assertRaises(ValidationError):
+            controlled(line).write(dict(price_subtotal=360001))
+            m._post(soft=False)
         for record, change in ((line, dict(quantity=3001)), (line, dict(price_unit=125)),
                                (line, dict(purchase_line_id=False)), (line, dict(swol_claim_line_id=False)),
                                (m, dict(partner_id=self.make_vendor().id)), (m, dict(currency_id=self.env.ref("base.USD").id)),
