@@ -64,7 +64,7 @@ class Attempt(models.Model):
             qty = src.product_uom_id.compare(sum(lines.mapped("quantity")), src.quantity)
             value = self.currency_id.compare_amounts(sum(lines.mapped("price_subtotal")), src.price_subtotal)
             if qty > 0 or value > 0 or (qty == 0) != (value == 0):
-                raise ValidationError(_("Credit exceeds remaining quantity or value on %s.", src.name))
+                raise ValidationError(_("Credit exceeds remaining quantity or value on %s.", src.name or src.product_id.display_name))
             complete &= qty == 0
         if complete and self.currency_id.compare_amounts(sum(credits.mapped("amount_tax")), bill.amount_tax):
             raise ValidationError(_("Full reversal requires matching tax amounts."))
@@ -121,6 +121,9 @@ class Claim(models.Model):
             raise ValidationError(_("Ordinary billing requires an active subcontract."))
         self.contract_id._financial_scope()
         self._verify_reservations()
+        if not self.line_ids or any(l.work_package_id.contract_id != self.contract_id or l.approved_qty <= 0
+                                     for l in self.line_ids):
+            raise ValidationError(_("Missing approved commercial quantities."))
         if not recheck and any(e.severity == "blocking" and e.state == "open" for e in self.exception_ids):
             raise ValidationError(_("Revalidate blocking exceptions first."))
 
@@ -136,7 +139,7 @@ class Claim(models.Model):
         return dict(type="ir.actions.act_window", res_model="account.move", view_mode="form", res_id=move.id)
 
     def _document(self, reason, evidence):
-        if not reason.strip():
+        if not (reason or "").strip():
             raise ValidationError(_("Provide a reason."))
         doc = self.env["gt.swol.billing.evidence"].browse(evidence).exists()
         doc._verify()
@@ -186,7 +189,7 @@ class Claim(models.Model):
             if not refund and cl.uom_id.compare(po.qty_to_invoice, cl.approved_qty) < 0:
                 raise ValidationError(_("Insufficient invoiceable quantity on %s.", po.name))
             data = po._prepare_account_move_line()
-            data.update(quantity=quantity if refund else cl.approved_qty, swol_claim_line_id=cl.id,
+            data.update(name=po.name or cl.product_id.display_name, quantity=quantity if refund else cl.approved_qty, swol_claim_line_id=cl.id,
                         swol_source_line_id=src.id if refund else False)
             if refund or po.analytic_distribution:
                 data["analytic_distribution"] = src.analytic_distribution if refund else po.analytic_distribution

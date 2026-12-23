@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 from .foundation import Scope
@@ -15,7 +15,7 @@ def financial_access(record, role="accountant"):
     contract._require_role(role)
     if record.company_id != record.env.company or not (
             record.env.su or record.env.user.has_group("account.group_account_invoice")):
-        raise AccessError(_("Switch to the document company and obtain native billing access."))
+        raise AccessError("Switch to the document company and obtain native billing access.")
     record.env["account.move"].check_access("read")
 
 
@@ -47,6 +47,8 @@ class Contract(models.Model):
                              ondelete=dict.fromkeys(["active", "hold", "closed"], "set default"))
     enrollment_ids = fields.One2many("gt.swol.enrollment", "contract_id", readonly=True)
 
+    billing_file_ids = fields.One2many("gt.swol.billing.evidence", "contract_id", readonly=True)
+
     def _financial_scope(self, activation=False):
         if not self.prepared:
             raise ValidationError(_("Prepare the commercial scope first."))
@@ -60,7 +62,7 @@ class Contract(models.Model):
                 ("company_id", "=", self.company_id.id), ("type", "=", "purchase"),
                 ("currency_id", "in", [False, self.currency_id.id])]):
             raise ValidationError(_("Configure a compatible purchase journal."))
-        if not self.vendor_id.property_account_payable_id:
+        if not self.vendor_id.property_account_payable_id or not self.currency_id.active:
             raise ValidationError(_("Configure the supplier payable account."))
         for p in products:
             if (not p.active or p.company_id != self.company_id or not p.purchase_ok or
@@ -103,6 +105,8 @@ class Contract(models.Model):
                 raise ValidationError(_("Reconcile certification %s.", event.measurement_reference))
         for claim in claims.filtered(lambda c: c.state == "approved"):
             claim._verify_reservations()
+        if claims.exception_ids.filtered(lambda e: e.state == "open" and e.severity == "blocking"):
+            raise ValidationError(_("Resolve open blocking claim exceptions before enrollment."))
         self.env["gt.swol.enrollment"]._append([dict(contract_id=self.id, product_id=p.id) for p in products])
 
     def _all_claims(self):
@@ -183,3 +187,19 @@ class Product(models.Model):
             self.check_access("write")
             protect(self)
         return super().write(vals)
+
+
+class PurchaseLine(models.Model):
+    _inherit = "purchase.order.line"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        protect(lines.product_id)
+        return lines
+
+    def write(self, vals):
+        result = super().write(vals)
+        if {"product_id", "order_id"} & vals.keys():
+            protect(self.product_id)
+        return result

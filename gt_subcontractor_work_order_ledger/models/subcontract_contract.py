@@ -8,7 +8,7 @@ class Contract(models.Model):
     _description = "Subcontract Agreement"
     _order = "id desc"
     _fixed = {"name", "purchase_order_id", "company_id", "currency_id", "vendor_id", "project_id"}
-    _derived = {"prepared", "work_order_count", "work_package_count", "contract_amount_untaxed", "validation_status", "enrollment_ids"}
+    _derived = {"prepared", "work_order_count", "work_package_count", "contract_amount_untaxed", "validation_status", "enrollment_ids", "billing_file_ids"}
 
     state = fields.Selection(tracking=True)
     company_id = fields.Many2one("res.company", required=True, index=True, default=lambda self: self.env.company)

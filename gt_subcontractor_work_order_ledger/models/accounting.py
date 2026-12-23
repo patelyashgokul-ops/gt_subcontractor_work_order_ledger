@@ -48,7 +48,15 @@ class Move(models.Model):
     def _screen_unmanaged(self):
         if self.sudo().reversed_entry_id.swol_attempt_id:
             blocked()
-        self.line_ids._screen_lines()
+        for move in self.filtered(lambda m: m.invoice_origin and m.move_type in ("in_invoice", "in_refund", "in_receipt")):
+            contracts = self.env["gt.swol.contract"].sudo().with_context(active_test=False).search([
+                ("company_id", "=", move.company_id.id), ("vendor_id.commercial_partner_id", "=", move.commercial_partner_id.id),
+                "|", ("purchase_order_id.name", "=", move.invoice_origin), ("name", "=", move.invoice_origin)])
+            if contracts:
+                serialize(contracts)
+                if contracts.enrollment_ids:
+                    blocked()
+        self.line_ids._screen_lines(synchronize=False)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -71,7 +79,7 @@ class Move(models.Model):
                     "is_manually_modified", "sending_data", "needed_terms_dirty"}:
                 blocked()
         result = super().write(vals)
-        if not internal(self) and {"move_type", "company_id", "reversed_entry_id", "invoice_line_ids", "line_ids"} & vals.keys():
+        if not internal(self) and {"move_type", "company_id", "reversed_entry_id", "invoice_origin", "invoice_line_ids", "line_ids"} & vals.keys():
             self._screen_unmanaged()
         return result
 
@@ -104,7 +112,8 @@ class Move(models.Model):
         taxes = self.invoice_line_ids.tax_ids
         taxes |= taxes.flatten_taxes_hierarchy()
         return {str(t.id): [t.amount, t.amount_type, t.price_include, t.include_base_amount,
-                            t.sequence, t.active, t.invoice_repartition_line_ids.ids, t.refund_repartition_line_ids.ids]
+                            t.sequence, t.active, [[r.id, r.factor_percent, r.account_id.id, r.tag_ids.ids,
+                                                  r.document_type, r.repartition_type] for r in t.repartition_line_ids]]
                 for t in taxes}
 
     def _validate_swol(self, recheck=False):
@@ -117,7 +126,7 @@ class Move(models.Model):
         if (self.state != "draft" or self.posted_before or self.auto_post != "no" or
                 self.company_id != claim.company_id or self.partner_id != claim.vendor_id or
                 self.currency_id != claim.currency_id or self.journal_id.type != "purchase" or
-                self.journal_id.company_id != claim.company_id or not self.invoice_date or
+                self.journal_id.company_id != claim.company_id or not self.invoice_date or self.invoice_cash_rounding_id or
                 normalize(self.ref) != self.swol_reference or (self.swol_tax_snapshot or {}) != self._tax_config() or
                 self.fiscal_position_id.id != claim.purchase_order_id._prepare_invoice()["fiscal_position_id"] or
                 self.document_tax_mode != claim.purchase_order_id.document_tax_mode or
@@ -128,7 +137,7 @@ class Move(models.Model):
         if refund:
             if (original != self.reversed_entry_id or original.state != "posted" or
                     original.swol_attempt_id != a or not self.swol_reason or
-                    self.swol_tax_snapshot != original.swol_tax_snapshot):
+                    any((original.swol_tax_snapshot or {}).get(k) != v for k, v in self._tax_config().items())):
                 raise ValidationError(_("Invalid original bill or changed credit taxes."))
         elif self != original or self.reversed_entry_id or len(self.invoice_line_ids) != len(claim.line_ids):
             blocked()
@@ -150,6 +159,8 @@ class Move(models.Model):
                     (po.analytic_distribution and line.analytic_distribution != po.analytic_distribution) or
                     self.currency_id.compare_amounts(line.price_subtotal, line.quantity * cl.agreed_rate)):
                 raise ValidationError(_("Check the commercial values and purchase source for %s.", line.name))
+            if not refund and cl.uom_id.compare(po.qty_invoiced, po.product_qty) > 0:
+                raise ValidationError(_("Purchase quantity exceeded on %s.", po.name))
             if refund:
                 if (not src or src.move_id != original or src.swol_claim_line_id != cl or
                         src.account_id != line.account_id or src.analytic_distribution != line.analytic_distribution):
@@ -197,7 +208,7 @@ class MoveLine(models.Model):
     swol_source_line_id = fields.Many2one("account.move.line", readonly=True, copy=False, ondelete="restrict", index=True)
     _unique_claim_line = models.Constraint("UNIQUE(move_id, swol_claim_line_id)", "Duplicate claim line.")
 
-    def _screen_lines(self):
+    def _screen_lines(self, synchronize=True):
         if not self:
             return
         if self.swol_claim_line_id or self.move_id.swol_attempt_id:
@@ -207,7 +218,7 @@ class MoveLine(models.Model):
             blocked()
         products = lines.filtered(lambda l: l.move_id.move_type in (
             "in_invoice", "in_refund", "in_receipt", "entry")).product_id
-        if enrolled(products, True):
+        if enrolled(products, synchronize):
             blocked()
 
     @api.model_create_multi
