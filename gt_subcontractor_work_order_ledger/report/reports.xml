@@ -2,7 +2,7 @@
   <record id="ledger_paper" model="report.paperformat">
     <field name="name">Subcontract documents</field>
     <field name="format">A4</field><field name="orientation">Landscape</field>
-    <field name="margin_top">36</field><field name="header_spacing">30</field>
+    <field name="margin_top">29</field><field name="header_spacing">23</field>
     <field name="margin_bottom">18</field><field name="margin_left">10</field><field name="margin_right">10</field>
     <field name="dpi">96</field>
   </record>
@@ -146,7 +146,7 @@
             <h2>SUBCONTRACT FINANCIAL LEDGER · <span t-field="o.name"/></h2>
             <t t-call="gt_subcontractor_work_order_ledger.document_header"/>
             <t t-set="h" t-value="history[o.id]"/>
-            <p>Current ledger position as generated on <span t-out="generated"/>.</p>
+            <p>Current ledger position as generated on <span t-out="generated"/>. Credits do not release protected quantities. Exception exposures may overlap.</p>
             <p><b>Purchase </b><span t-field="o.purchase_order_id"/> · <b>Responsible </b><span t-if="o.responsible_id" t-field="o.responsible_id"/><span t-else="">Unassigned</span> · <b>Contract date </b><span t-field="o.contract_date"/></p>
             <p t-if="o.state == 'draft'">Prepared scope · Production billing inactive</p>
             <p t-if="h['broken']" style="color:#ac2530">Reconciliation required · <span t-out="', '.join(h['broken'].mapped('package_code'))"/></p>
@@ -254,7 +254,7 @@
                 </tr></tbody>
               </table>
             </t>
-            <p>Credits do not release protected quantities. Exception exposures may overlap.</p>
+            
           </div>
         </t>
       </t>
@@ -264,13 +264,13 @@
     <style>
       .sw_doc {font-size:13px;color:#203955;word-wrap:break-word}
       .sw_doc h2 {font-size:21px;font-weight:bold;color:#18497a}
-      .sw_doc h4 {font-size:15px;color:#12645d;margin:10px 0 4px;page-break-after:avoid}
+      .sw_doc h4 {font-size:15px;color:#12645d;margin:7px 0 3px;page-break-after:avoid}
       .sw_doc p {margin:6px 0}
       .sw_doc table {width:100%;font-size:12px;border-collapse:collapse}
       .sw_doc thead {display:table-header-group}
       .sw_doc th {background:#e5eff8;font-weight:bold}
       .sw_doc tr {page-break-inside:avoid}
-      .sw_doc td,.sw_doc th {padding:5px 4px;border-bottom:1px solid #cbd9e7;text-align:right;max-width:220px;white-space:normal}
+      .sw_doc td,.sw_doc th {padding:4px;border-bottom:1px solid #cbd9e7;text-align:right;max-width:220px;white-space:normal}
       .sw_doc td:first-child,.sw_doc th:first-child,.sw_doc td:nth-child(2) {text-align:left}
       .sw_doc .oe_currency_value {white-space:nowrap}
     </style>
