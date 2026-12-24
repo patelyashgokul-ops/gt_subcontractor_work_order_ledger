@@ -21,10 +21,10 @@
         <field name="state"/>
         <field name="company_id"/>
         <field name="currency_id"/>
-        <field name="contract_amount_untaxed"/>
-        <field name="certified_amount_untaxed"/>
-        <field name="protected_reserved_amount"/>
-        <field name="available_certified_amount"/>
+        <field name="contract_amount_untaxed" string="Contracted"/>
+        <field name="certified_amount_untaxed" string="Certified value"/>
+        <field name="protected_reserved_amount" string="Protected value"/>
+        <field name="available_certified_amount" string="Available value"/>
         <field name="pending_requested_amount" optional="hide"/>
         <field name="draft_billed" optional="hide"/>
         <field name="gross_billed"/>
@@ -32,8 +32,8 @@
         <field name="net_billed"/>
         <field name="protected_gap"/>
         <field name="certified_gap" optional="hide"/>
-        <field name="completion_percentage"/>
-        <field name="blocking_exception_count"/>
+        <field name="completion_percentage" string="Complete (%)"/>
+        <field name="blocking_exception_count" string="Blockers"/>
       </list>
     </field>
   </record>
@@ -45,7 +45,7 @@
         <field name="contract_id"/>
         <field name="lifecycle" optional="hide"/>
         <field name="work_order_id"/>
-        <field name="package_code"/>
+        <field name="package_code" string="Code"/>
         <field name="name"/>
         <field name="site_location" optional="hide"/>
         <field name="product_id" optional="hide"/>
@@ -53,20 +53,20 @@
         <field name="vendor_id" optional="hide"/>
         <field name="company_id" optional="hide"/>
         <field name="currency_id"/>
-        <field name="uom_id"/>
+        <field name="uom_id" string="Unit"/>
         <field name="agreed_rate"/>
         <field name="contracted_qty"/>
-        <field name="effective_certified_qty"/>
-        <field name="protected_allocated_qty"/>
-        <field name="available_claim_qty"/>
-        <field name="remaining_work_qty"/>
+        <field name="effective_certified_qty" string="Certified"/>
+        <field name="protected_allocated_qty" string="Protected"/>
+        <field name="available_claim_qty" string="Available"/>
+        <field name="remaining_work_qty" string="Remaining"/>
         <field name="gross_qty"/>
         <field name="credited_qty"/>
         <field name="net_qty"/>
         <field name="amount_untaxed"/>
-        <field name="certified_amount_untaxed"/>
-        <field name="protected_reserved_amount"/>
-        <field name="available_certified_amount"/>
+        <field name="certified_amount_untaxed" string="Certified value"/>
+        <field name="protected_reserved_amount" string="Protected value"/>
+        <field name="available_certified_amount" string="Available value"/>
         <field name="pending_requested_amount" optional="hide"/>
         <field name="draft_billed" optional="hide"/>
         <field name="gross_billed"/>
@@ -74,7 +74,7 @@
         <field name="net_billed"/>
         <field name="protected_gap"/>
         <field name="certified_gap" optional="hide"/>
-        <field name="completion_percentage"/>
+        <field name="completion_percentage" string="Complete (%)"/>
         <field name="discrepancy"/>
       </list>
     </field>
@@ -96,10 +96,4 @@
     <field name="domain">[('contract_id.prepared','=',True),('work_order_id.state','=','draft')]</field>
   </record>
   <menuitem id="packages_menu" parent="reporting" action="packages_action" sequence="2"/>
-  <record id="ready_server" model="ir.actions.server">
-    <field name="name">Ready to Bill</field>
-    <field name="model_id" ref="model_gt_swol_claim"/>
-    <field name="state">code</field><field name="code">action = model.action_ready_claims()</field>
-  </record>
-  <menuitem id="menu_ready" parent="menu_billing" action="ready_server" sequence="1"/>
 </odoo>

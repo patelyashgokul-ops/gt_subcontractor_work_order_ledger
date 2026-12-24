@@ -8,7 +8,6 @@ from odoo.tools import format_amount, format_date, format_datetime, formatLang
 from .foundation import MODULE
 
 
-
 AMOUNTS = dict(contracted="contract_amount_untaxed", certified="certified_amount_untaxed",
                protected="protected_reserved_amount", available="available_certified_amount",
                pending="pending_requested_amount", draft="draft_billed", gross="gross_billed",
@@ -80,30 +79,67 @@ class Allocation(models.Model):
 class Claim(models.Model):
     _inherit = "gt.swol.claim"
 
+    ready_to_bill = fields.Boolean(compute="_eligibility", search="_search_ready")
+
+    @api.depends("state", "contract_id.state", "billing_status", "exception_ids.state",
+                 "exception_ids.severity", "allocation_ids.reservation_state")
+    def _eligibility(self):
+        eligible = set(self._ready().ids)
+        for claim in self:
+            claim.ready_to_bill = claim.id in eligible
+
+    def _search_ready(self, operator, value):
+        if operator != "in":
+            return NotImplemented
+        candidates = self.search([("state", "=", "approved"), ("contract_id.state", "=", "active")])
+        return [("id", "in", candidates._ready().ids)]
+
     def _ready(self):
-        """Initial generation only. Replacement requires its own reason and evidence."""
+        """Only initial generations. Check commercial capacity before offering the workflow."""
         candidates = self.filtered(lambda c: c.state == "approved" and c.contract_id.state == "active"
                                    and c.billing_status == "none" and not any(
                                        e.state == "open" and e.severity == "blocking" for e in c.exception_ids))
-        def valid(c):
-            try:
-                c._verify_reservations()
-            except ValidationError:
-                return False
-            return True
-        return candidates.filtered(valid)
-
-    @api.model
-    def action_ready_claims(self):
-        claims = self.with_context(active_test=False).search([
-            ("state", "=", "approved"), ("contract_id.state", "=", "active")])
-        return dict(type="ir.actions.act_window", name=_("Ready to Bill"), res_model=self._name,
-                    view_mode="list,form", domain=[("id", "in", claims._ready().ids)],
-                    context={"active_test": False, "create": False})
+        eligible = []
+        for contract, claims in candidates.grouped("contract_id").items():
+            # The native preflight reads purchase and journal configuration. Operational
+            # readers receive only the reservation check, never elevated source access.
+            native = all(self.env[m].has_access("read") for m in (
+                "account.journal", "purchase.order", "account.account"))
+            if native:
+                try:
+                    contract.with_company(contract.company_id)._financial_scope()
+                except ValidationError:
+                    continue
+                except AccessError:
+                    native = False
+            for claim in claims:
+                try:
+                    claim._verify_reservations()
+                except ValidationError:
+                    continue
+                if native and any(line.uom_id.compare(line.purchase_line_id.qty_to_invoice, line.approved_qty) < 0
+                                  for line in claim.line_ids):
+                    continue
+                eligible.append(claim.id)
+        return self.browse(eligible)
 
 
 class Contract(models.Model):
     _inherit = "gt.swol.contract"
+
+    def action_scope_claims(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(type="ir.actions.act_window", name=_("Claims"), res_model="gt.swol.claim",
+                    view_mode="list,form", domain=[("contract_id", "=", self.id)],
+                    context={"active_test": False, "default_contract_id": self.id})
+
+    def action_scope_issues(self):
+        self.ensure_one()
+        self.check_access("read")
+        return dict(type="ir.actions.act_window", name=_("Blocking exceptions"), res_model="gt.swol.exception",
+                    view_mode="list,form", domain=[("contract_id", "=", self.id), ("state", "=", "open"),
+                                                  ("severity", "=", "blocking")])
 
     def _ledger_action(self, records):
         records.check_access("read")
@@ -233,7 +269,6 @@ class Contract(models.Model):
                                  date=format_datetime(env, e.detected_at), requested=e.requested_qty,
                                  available=e.available_qty, unit=e.work_package_id.uom_id.display_name,
                                  exposure=e.exposure_amount) for e in issues[:8]])
-
 
 
 class Attempt(models.Model):

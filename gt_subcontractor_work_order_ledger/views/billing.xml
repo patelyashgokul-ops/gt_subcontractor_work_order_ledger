@@ -72,7 +72,7 @@
   <menuitem id="menu_configuration" parent="menu_ledger" name="Configuration" sequence="50" groups="group_admin"/>
   <record id="action_ready" model="ir.actions.act_window">
     <field name="name">Ready to Bill</field><field name="res_model">gt.swol.claim</field>
-    <field name="view_mode">list,form</field><field name="domain">[('state','=','approved'),('contract_id.state','=','active'),('attempt_ids','=',False)]</field>
+    <field name="view_mode">list,form</field><field name="domain">[('ready_to_bill','=',True)]</field>
     <field name="context">{'create': False, 'active_test': False}</field>
   </record>
   <menuitem id="menu_ready" parent="menu_billing" action="action_ready" sequence="1"/>

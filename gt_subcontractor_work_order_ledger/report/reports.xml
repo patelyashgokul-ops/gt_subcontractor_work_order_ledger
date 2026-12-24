@@ -4,7 +4,7 @@
     <field name="format">A4</field><field name="orientation">Landscape</field>
     <field name="margin_top">36</field><field name="header_spacing">30</field>
     <field name="margin_bottom">18</field><field name="margin_left">10</field><field name="margin_right">10</field>
-    <field name="dpi">90</field>
+    <field name="dpi">96</field>
   </record>
   <record id="print_certificate" model="ir.actions.report">
     <field name="name">Completion Certificate</field>
@@ -22,7 +22,7 @@
           <div class="page sw_doc">
             <h2>COMPLETION CERTIFICATE · <span t-field="o.name"/></h2>
             <t t-call="gt_subcontractor_work_order_ledger.document_header"/>
-            <p><b>Type </b><span t-field="o.certificate_type"/> · <b>Work order </b><span t-field="o.work_order_id"/> · <b>Measured </b><span t-field="o.measurement_date"/> · <b>From </b><span t-field="o.period_start"/> · <b>Through </b><span t-field="o.period_end"/></p>
+            <p><b>Type </b><span t-field="o.certificate_type"/> · <b>Work order </b><span t-field="o.work_order_id"/> · <b>Measured </b><span t-field="o.measurement_date"/><t t-if="o.period_start"> · From <span t-field="o.period_start"/></t><t t-if="o.period_end"> · Through <span t-field="o.period_end"/></t></p>
             <t t-if="o.line_ids">
               <h4>Measurement register</h4>
               <table><thead><tr><th>Package</th><th>Measurement</th><th>Unit</th><th>Contract</th><th>Previous</th><th>Measured</th><th>Approved</th><th>Signed change</th><th>Rate</th><th>Untaxed</th></tr></thead>
@@ -66,7 +66,7 @@
           <div class="page sw_doc">
             <h2>SUBCONTRACTOR CLAIM RECONCILIATION · <span t-field="o.name"/></h2>
             <t t-call="gt_subcontractor_work_order_ledger.document_header"/>
-            <p><b>Supplier claim </b><span t-field="o.claim_reference"/> · <b>Date </b><span t-field="o.claim_date"/> · <b>From </b><span t-field="o.period_start"/> · <b>Through </b><span t-field="o.period_end"/> · <b>Billing </b><span t-field="o.billing_status"/></p>
+            <p><b>Supplier claim </b><span t-field="o.claim_reference"/> · <b>Date </b><span t-field="o.claim_date"/><t t-if="o.period_start"> · From <span t-field="o.period_start"/></t><t t-if="o.period_end"> · Through <span t-field="o.period_end"/></t> · <b>Billing </b><span t-field="o.billing_status"/></p>
             <p t-if="o.state == 'draft'">Draft estimate · No submitted baseline</p>
             <t t-if="o.line_ids">
               <h4>Claim quantities at submission</h4>
@@ -106,7 +106,7 @@
             <t t-if="attempts is None"><p>Accounting references restricted. Commercial amounts only.</p></t>
             <t t-if="attempts">
               <h4>Billing generations</h4>
-              <table><thead><tr><th>Claim</th><th>Generation</th><th>Supplier invoice</th><th>Vendor bill</th><th>Status</th><th>Posted</th><th>Credits</th><th>Net</th><th>Previous</th><th>Reason</th></tr></thead>
+              <table style="page-break-inside:avoid"><thead><tr><th>Claim</th><th>Generation</th><th>Supplier invoice</th><th>Vendor bill</th><th>Status</th><th>Posted</th><th>Credits</th><th>Net</th><th>Previous</th><th>Reason</th></tr></thead>
                 <tbody><tr t-foreach="attempts" t-as="l">
                   <td><span t-field="l.claim_id"/></td>
                   <td><span t-field="l.generation"/></td>
@@ -147,7 +147,7 @@
             <t t-call="gt_subcontractor_work_order_ledger.document_header"/>
             <t t-set="h" t-value="history[o.id]"/>
             <p>Current ledger position as generated on <span t-out="generated"/>.</p>
-            <p><b>Purchase </b><span t-field="o.purchase_order_id"/> · <b>Responsible </b><span t-field="o.responsible_id"/> · <b>Contract date </b><span t-field="o.contract_date"/></p>
+            <p><b>Purchase </b><span t-field="o.purchase_order_id"/> · <b>Responsible </b><span t-if="o.responsible_id" t-field="o.responsible_id"/><span t-else="">Unassigned</span> · <b>Contract date </b><span t-field="o.contract_date"/></p>
             <p t-if="o.state == 'draft'">Prepared scope · Production billing inactive</p>
             <p t-if="h['broken']" style="color:#ac2530">Reconciliation required · <span t-out="', '.join(h['broken'].mapped('package_code'))"/></p>
             <t t-if="o">
@@ -227,7 +227,7 @@
             <t t-if="attempts is None"><p>Accounting references restricted. Commercial amounts only.</p></t>
             <t t-if="attempts">
               <h4>Billing generations</h4>
-              <table><thead><tr><th>Claim</th><th>Generation</th><th>Supplier invoice</th><th>Vendor bill</th><th>Status</th><th>Posted</th><th>Credits</th><th>Net</th><th>Previous</th><th>Reason</th></tr></thead>
+              <table style="page-break-inside:avoid"><thead><tr><th>Claim</th><th>Generation</th><th>Supplier invoice</th><th>Vendor bill</th><th>Status</th><th>Posted</th><th>Credits</th><th>Net</th><th>Previous</th><th>Reason</th></tr></thead>
                 <tbody><tr t-foreach="attempts" t-as="l">
                   <td><span t-field="l.claim_id"/></td>
                   <td><span t-field="l.generation"/></td>
@@ -264,13 +264,13 @@
     <style>
       .sw_doc {font-size:13px;color:#203955;word-wrap:break-word}
       .sw_doc h2 {font-size:21px;font-weight:bold;color:#18497a}
-      .sw_doc h4 {font-size:15px;color:#12645d;margin:15px 0 5px;page-break-after:avoid}
+      .sw_doc h4 {font-size:15px;color:#12645d;margin:10px 0 4px;page-break-after:avoid}
       .sw_doc p {margin:6px 0}
       .sw_doc table {width:100%;font-size:12px;border-collapse:collapse}
       .sw_doc thead {display:table-header-group}
       .sw_doc th {background:#e5eff8;font-weight:bold}
       .sw_doc tr {page-break-inside:avoid}
-      .sw_doc td,.sw_doc th {padding:6px 4px;border-bottom:1px solid #cbd9e7;text-align:right;max-width:220px;white-space:normal}
+      .sw_doc td,.sw_doc th {padding:5px 4px;border-bottom:1px solid #cbd9e7;text-align:right;max-width:220px;white-space:normal}
       .sw_doc td:first-child,.sw_doc th:first-child,.sw_doc td:nth-child(2) {text-align:left}
       .sw_doc .oe_currency_value {white-space:nowrap}
     </style>

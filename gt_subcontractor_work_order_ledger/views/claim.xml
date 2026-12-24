@@ -31,6 +31,7 @@
           <field name="vendor_id"/>
           <field name="reviewer_id"/>
           <filter name="mine" string="My pending reviews" domain="[('reviewer_id','=',uid),('state','=','submitted')]"/>
+          <filter name="ready" string="Ready to Bill" domain="[('ready_to_bill','=',True)]"/>
           <filter name="approved" string="Approved" domain="[('state','=','approved')]"/>
           <filter name="review" string="Pending" domain="[('state','=','submitted')]"/>
           <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
@@ -153,10 +154,10 @@
               <group><field name="billing_status"/><field name="approved_amount"/><field name="reserved_amount"/>
                 <field name="gross_billed"/><field name="posted_credits"/><field name="net_billed"/></group>
               <div groups="account.group_account_invoice">
-                <field name="has_draft_bill" invisible="1"/>
+                <field name="has_draft_bill" invisible="1"/><field name="ready_to_bill" invisible="1"/>
                 <field name="agreement_state" invisible="1"/>
                 <div groups="gt_subcontractor_work_order_ledger.group_accountant" invisible="state != 'approved'">
-                  <button name="action_billing_dialog" type="object" string="Create Vendor Bill" context="{'operation':'bill'}" invisible="billing_status != 'none' or agreement_state != 'active'"/>
+                  <button name="action_billing_dialog" type="object" string="Create Vendor Bill" context="{'operation':'bill'}" invisible="not ready_to_bill"/>
                   <button name="action_billing_dialog" type="object" string="Create Credit Note" context="{'operation':'credit'}" invisible="has_draft_bill or billing_status not in ['posted','partial']"/>
                   <button name="action_billing_dialog" type="object" string="Create Replacement Bill" context="{'operation':'replace'}" invisible="agreement_state != 'active' or billing_status not in ['credited','cancel']"/>
                   <button name="action_billing_dialog" type="object" string="Cancel Draft" context="{'operation':'cancel'}" invisible="not has_draft_bill"/>
