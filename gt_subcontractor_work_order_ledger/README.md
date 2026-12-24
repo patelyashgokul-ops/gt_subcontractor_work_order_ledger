@@ -1,6 +1,6 @@
 # Subcontractor Work Order Ledger
 
-Odoo 20 Community · Phase 3
+Odoo 20 Community · Phase 5
 
 Preparing scope does not activate billing. Only explicitly enrolled agreements control supplier billing.
 Install with Project, Purchase, Accounting and Mail. Assign ledger roles separately
@@ -9,6 +9,65 @@ Officers edit drafts. Managers check and cancel drafts and archive cancelled
 headers. Administrators combine both roles. Reader roles see company scope
 including prices. Native source access is required for source validation.
 Use the Evidence field on each measurement. Chatter files are not certification evidence.
+
+## Subcontractor Control Center
+
+Open Subcontractor Ledger → Dashboard. Select one enabled company and one
+contract currency. Switch the active companies in Odoo first if a company
+is missing. The company currency is preferred when found on prepared
+agreements. Project, subcontractor, agreement and lifecycle narrow the
+current position. Refresh after changing a source document.
+
+The active count includes only active agreements. Production balances
+include active, held and closed agreements within the selection, including
+archived history. Prepared drafts have their own link and unprepared drafts
+are excluded. An unused cancellation has no production work. Lifecycle
+filters can exclude earlier agreements. There is no historical date cutoff.
+
+* Contracted value comes from the frozen packages on non-cancelled orders.
+  Certified value adds the signed amounts of certified events. Completion
+  divides certified value by contracted value across the group.
+* Protected value includes unreleased approved allocations. Subtract this
+  from certified value for available capacity. Submitted claims appear in
+  the review queue and do not reserve capacity.
+* Gross posted value includes every posted managed invoice generation.
+  Posted supplier credits reduce this to net billing. Subtract net billing
+  from protected or certified value for the corresponding gap. A credit
+  changes neither certified work nor an approved reservation.
+* Open blockers count persistent open blocking findings. Several may concern
+  one claim. Review each finding and revalidate the source document. Amounts
+  on findings may overlap. A red reconciliation warning opens the affected
+  packages. Investigate those records before relying on totals.
+
+Click a metric or an analysis row to inspect the source records. Review
+queues show up to five documents each and the exception preview shows eight.
+The queue links open the full lists. Ready to Bill covers initial generation
+on active agreements with verified reservations and no open blocker.
+Native preflight checks depend on source permissions. The billing workflow
+always checks the current configuration, supplier reference and authorizations
+again under lock. Cancelled or fully credited generations require the separate
+replacement workflow. Use the claim Billing tab to inspect generations and
+line-level credit quantities, subject to native accounting access.
+
+Reporting → Subcontract Financial Ledger and Work Package Ledger also
+include prepared scope. Check lifecycle before comparing with the dashboard.
+Use optional columns and the native Actions → Export command with export
+permission. Keep currencies separate. Quantities belong to their individual
+units. No unrestricted sum pivot is provided.
+
+## Printing
+
+Use the native Actions menu on a certified measurement, claim, or prepared
+agreement. The three reports use the company's external layout and current
+permissions. Configure company address, logo and paper settings. Enable the
+Odoo PDF engine and ensure the server can reach its report assets. The
+tested engine is base_report_wkhtmltox with wkhtmltopdf 0.12.6 patched Qt.
+Only certified measurements print as certificates. Claims distinguish the
+submitted baseline and approved amounts from current protection. Draft claim
+figures are estimates. Ledgers show the current position at generation time.
+Accounting references require both native and billing history access.
+Printed approval names are audit information. Generated reports are not
+cached as public attachments.
 
 ## Draft policy
 
