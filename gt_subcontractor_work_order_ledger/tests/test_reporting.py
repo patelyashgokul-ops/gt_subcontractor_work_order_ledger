@@ -150,7 +150,11 @@ class TestReporting(LedgerCase):
             self.assertEqual(data["totals"][key], 0)
         # Simulate a bad commercial total only in the nonstored compute cache.
         # No event, accounting document or commercial snapshot is changed.
-        self.p.amount_untaxed = 1
-        self.p._check_balance()
-        self.assertTrue(self.p.discrepancy)
-        self.assertEqual(self.p.certified_amount_untaxed, 600000)
+        def inconsistent(records):
+            for record in records:
+                record.amount_untaxed = 1
+
+        with patch.object(type(self.p), "_amount", inconsistent):
+            self.p.invalidate_recordset(["amount_untaxed", "discrepancy"])
+            self.assertTrue(self.p.discrepancy)
+            self.assertEqual(self.p.certified_amount_untaxed, 600000)
