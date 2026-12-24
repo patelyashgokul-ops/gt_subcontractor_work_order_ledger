@@ -31,6 +31,7 @@
         </header>
         <sheet>
           <div name="button_box" class="oe_button_box">
+            <button name="action_ledger_lines" type="object" class="oe_stat_button" icon="fa-table" string="Package ledger" invisible="not id"/>
             <button type="object" name="action_allocations" icon="fa-list" class="oe_stat_button" invisible="not id">
               <field name="approved_claim_count" widget="statinfo" string="Reserved claims"/>
             </button>
@@ -72,7 +73,8 @@
                 <field name="notes"/>
               </group>
             </page>
-          <page string="Billing"><group string="Untaxed billing">
+          <page string="Financial Ledger">
+              <div class="alert alert-info" role="alert">Untaxed managed billing. Credit notes do not release protected work.</div><group string="Untaxed billing">
                 <field name="draft_billed"/>
                 <field name="gross_billed"/>
                 <field name="posted_credits"/>
@@ -81,6 +83,7 @@
                 <field name="certified_gap"/>
                 <field name="awaiting_billing"/>
                 <field name="blocking_exception_count"/>
+                <field name="discrepancy"/>
                 <field name="draft_qty"/>
                 <field name="gross_qty"/>
                 <field name="credited_qty"/>
@@ -92,9 +95,9 @@
             <field name="certified_amount_untaxed"/><field name="remaining_work_amount"/>
             <field name="protected_reserved_amount"/><field name="available_certified_amount"/>
             <field name="pending_requested_amount"/><field name="pending_claim_count"/>
-            <field name="blocking_exception_count"/><field name="protected_allocated_qty"/><field name="available_claim_qty"/><field name="reservation_version"/>
+            <field name="blocking_exception_count"/><field name="protected_allocated_qty"/><field name="available_claim_qty"/>
             <field name="completion_percentage" widget="progressbar"/>
-            <field name="effective_certified_qty"/><field name="remaining_work_qty"/><field name="last_certification_date"/><field name="certification_version"/>
+            <field name="effective_certified_qty"/><field name="remaining_work_qty"/><field name="last_certification_date"/>
           </group>
         </sheet>
       </form>

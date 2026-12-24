@@ -29,6 +29,7 @@
         </header>
         <sheet>
           <div name="button_box" class="oe_button_box">
+            <button name="action_ledger_lines" type="object" class="oe_stat_button" icon="fa-table" string="Package ledger" invisible="not id"/>
             <button type="object" name="action_allocations" icon="fa-list" class="oe_stat_button" invisible="not id">
               <field name="approved_claim_count" widget="statinfo" string="Reserved claims"/>
             </button>
@@ -84,7 +85,8 @@
                 <field name="notes"/>
               </group>
             </page>
-          <page string="Billing"><group string="Untaxed billing">
+          <page string="Financial Ledger">
+              <div class="alert alert-info" role="alert">Untaxed managed billing. Credit notes do not release protected work.</div><group string="Untaxed billing">
                 <field name="draft_billed"/>
                 <field name="gross_billed"/>
                 <field name="posted_credits"/>

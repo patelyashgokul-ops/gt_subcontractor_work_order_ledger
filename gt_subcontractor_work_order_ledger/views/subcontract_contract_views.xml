@@ -42,6 +42,7 @@
         </header>
         <sheet>
           <div name="button_box" class="oe_button_box">
+            <button name="action_ledger_lines" type="object" class="oe_stat_button" icon="fa-table" string="Package ledger" invisible="not id"/>
             <button type="object" name="action_allocations" icon="fa-list" class="oe_stat_button" invisible="not id">
               <field name="approved_claim_count" widget="statinfo" string="Reserved claims"/>
             </button>
@@ -98,7 +99,8 @@
                 <field name="notes"/>
               </group>
             </page>
-          <page string="Billing"><group string="Untaxed billing">
+          <page string="Financial Ledger">
+              <div class="alert alert-info" role="alert">Untaxed managed billing. Credit notes do not release protected work.</div><group string="Untaxed billing">
                 <field name="draft_billed"/>
                 <field name="gross_billed"/>
                 <field name="posted_credits"/>
@@ -139,11 +141,19 @@
         <field name="vendor_id"/>
         <field name="project_id"/>
         <field name="contract_reference"/>
+        <filter name="production" string="Active" domain="[('state','=','active')]"/>
+        <filter name="held" string="On hold" domain="[('state','=','hold')]"/>
+        <filter name="closed" string="Closed" domain="[('state','=','closed')]"/>
+        <filter name="prepared" string="Prepared" domain="[('prepared','=',True)]"/>
         <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
         <filter name="cancel" string="Cancelled" domain="[('state','=','cancel')]"/>
         <separator/>
         <filter name="archived" string="Archived" domain="[('active','=',False)]"/>
         <group>
+          <filter name="company" string="Company" context="{'group_by':'company_id'}"/>
+          <filter name="currency" string="Currency" context="{'group_by':'currency_id'}"/>
+          <filter name="owner" string="Responsible" context="{'group_by':'responsible_id'}"/>
+          <filter name="status" string="Lifecycle" context="{'group_by':'state'}"/>
           <filter name="project" string="Project" context="{'group_by':'project_id'}"/>
           <filter name="vendor" string="Vendor" context="{'group_by':'vendor_id'}"/>
         </group>

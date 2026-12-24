@@ -1,0 +1,100 @@
+<templates>
+  <t t-name="gt_subcontractor_work_order_ledger.Center">
+    <div class="o_action o_sw_center">
+      <div class="o_content overflow-auto">
+        <main>
+          <header>
+            <div><h1>Subcontractor Control Center</h1><span>Current position · Managed work · Untaxed amounts</span></div>
+            <button class="btn btn-primary" t-att-disabled="this.state.loading" t-on-click="() => this.load()"><i class="fa fa-refresh me-2"/>Refresh</button>
+          </header>
+          <div t-if="this.state.loading" role="status" class="py-5 text-center">Loading current balances…</div>
+          <div t-elif="this.state.error" class="alert alert-warning" role="alert">Balances unavailable. Check your connection and access.
+            <button class="btn btn-link" t-on-click="() => this.load()">Retry</button>
+            <button class="btn btn-link" t-on-click="() => this.load({})">Reset filters</button>
+          </div>
+          <t t-else="">
+            <t t-set="d" t-value="this.state.data"/>
+            <div class="sw_filters">
+              <label t-foreach="this.fields" t-as="k" t-key="k"><t t-esc="this.fields[k]"/>
+                <select class="form-select" t-on-change="ev => this.change(k, ev.target.value)">
+                  <option t-if="k !== 'company' and k !== 'currency'" value="">All</option>
+                  <option t-foreach="d.options[k]" t-as="opt" t-key="opt[0]" t-att-value="opt[0]" t-att-selected="opt[0] === d.filters[k]" t-esc="opt[1]"/>
+                </select>
+              </label>
+            </div>
+            <header><span>Selected production scope · <b t-esc="d.code"/> · Includes archived history</span>
+              <button class="btn btn-link" t-on-click="() => this.open('prepared')">Prepared, excluded (<t t-esc="d.prepared"/>)</button>
+              <button class="btn btn-link" t-on-click="() => this.load({})">Reset filters</button>
+            </header>
+            <section t-if="!d.totals.count">No production subcontracts match these filters.</section>
+            <t t-else="">
+              <button t-if="d.broken" class="btn btn-danger mb-2" t-on-click="() => this.open('broken')">Reconciliation required · <t t-esc="d.broken"/> packages</button>
+              <div class="sw_cards">
+                <button t-foreach="this.metrics" t-as="key" t-key="key" t-att-class="'sw_' + key" t-on-click="() => this.open(this.target(key))">
+                  <t t-esc="this.metrics[key]"/>
+                  <strong t-att-class="key === 'issues' and d.totals.issues ? 'text-danger' : ''" t-esc="key === 'active' or key === 'issues' ? d.totals[key] : this.money(d.totals[key])"/>
+                </button>
+              </div>
+              <div class="sw_pair">
+                <section>
+                  <header><h2>Financial progress</h2><button class="btn btn-link" t-on-click="() => this.open('ledger')">Financial ledger →</button></header>
+                  <div t-foreach="this.bars" t-as="k" t-key="k" class="sw_bar">
+                    <header><span t-esc="this.metrics[k]"/><b t-esc="this.money(d.totals[k])"/></header>
+                    <div aria-hidden="true"><i t-att-class="d.totals[k] &lt; 0 ? 'bg-danger' : 'sw_' + k" t-att-style="this.width(k)"/></div>
+                  </div>
+                  <small>Credits reduce billing. Only a reservation release restores protected capacity.</small>
+                </section>
+                <section><header><h2>Review queues</h2><button class="btn btn-link" t-on-click="() => this.open('packages')">Work packages →</button></header>
+                  <button class="sw_task" t-foreach="d.queues" t-as="k" t-key="k" t-on-click="() => this.open(k)">
+                    <span t-esc="this.tasks[k]"/><b t-att-class="d.queues[k].count ? 'text-warning-emphasis' : ''" t-esc="d.queues[k].count"/>
+                  </button>
+                </section>
+              </div>
+              <section>
+                <header><h2>Completion by value</h2>
+                  <div class="btn-group">
+                    <button t-foreach="['project','vendor']" t-as="g" t-key="g" class="btn btn-outline-primary" t-att-class="{active:this.state.group === g}" t-att-aria-pressed="this.state.group === g" t-on-click="() => this.state.group = g" t-esc="this.fields[g]"/>
+                  </div>
+                </header>
+                <div class="table-responsive"><table class="table table-hover">
+                  <thead><tr><th t-esc="this.fields[this.state.group]"/><th>Agreements</th><th>Contracted</th><th>Certified</th><th>Complete</th><th>Protected</th><th>Available</th>
+                    <t t-if="this.state.group === 'vendor'"><th>Ready</th><th>Draft bills</th><th>Gross posted</th><th>Credits</th></t><th>Net posted</th><th>Blockers</th></tr></thead>
+                  <tbody><tr t-foreach="d[this.state.group]" t-as="r" t-key="r.id">
+                    <td><button class="btn btn-link p-0" t-on-click="() => this.open(this.state.group, r.id)" t-esc="r.name"/></td><td t-esc="r.count"/>
+                    <td t-esc="this.money(r.contracted)"/><td t-esc="this.money(r.certified)"/><td t-esc="r.completion === null ? '—' : this.number(r.completion) + '%'"/>
+                    <td t-esc="this.money(r.protected)"/><td t-esc="this.money(r.available)"/>
+                    <t t-if="this.state.group === 'vendor'"><td t-esc="r.ready"/><td t-esc="this.money(r.draft)"/><td t-esc="this.money(r.gross)"/><td t-esc="this.money(r.credits)"/></t>
+                    <td t-esc="this.money(r.net)"/><td t-esc="r.issues"/>
+                  </tr></tbody>
+                </table></div>
+              </section>
+              <section><h2>Pending actions</h2><small>Up to five per queue. Open a queue to see all documents.</small>
+                <div class="table-responsive"><table class="table">
+                  <thead><tr><th>Document</th><th>Next action</th><th>Status</th><th>Owner</th><th>Date</th><th>Project</th><th>Subcontractor</th><th>Amount</th></tr></thead>
+                  <tbody><t t-foreach="d.queues" t-as="k" t-key="k">
+                    <tr t-foreach="d.queues[k].rows" t-as="r" t-key="r.id">
+                      <td><button class="btn btn-link p-0" t-on-click="() => this.open(k,r.id)" t-esc="r.name"/></td>
+                      <td t-esc="this.tasks[k]"/><td t-esc="r.status"/><td t-esc="r.owner"/><td t-esc="r.date"/><td t-esc="r.project"/><td t-esc="r.vendor"/><td t-esc="this.money(r.amount)"/>
+                    </tr>
+                  </t></tbody>
+                </table></div>
+              </section>
+              <section><header><h2>Open blocking exceptions</h2><button class="btn btn-link" t-on-click="() => this.open('issues')">View all →</button></header>
+                <p t-if="!d.issues.length">No open blockers.</p>
+                <t t-else=""><small>One claim can have several findings. Potential exposure may overlap and is never added together.</small>
+                  <div class="table-responsive"><table class="table"><thead><tr><th>Claim</th><th>Finding</th><th>Detected</th><th>Project</th><th>Subcontractor</th><th>Requested</th><th>Available</th><th>Potential exposure</th></tr></thead>
+                    <tbody><tr t-foreach="d.issues" t-as="r" t-key="r.id">
+                      <td><button class="btn btn-link p-0" t-on-click="() => this.open('issues',r.id)" t-esc="r.name"/></td>
+                      <td class="text-danger" t-att-title="r.description" t-esc="r.kind"/><td t-esc="r.date"/><td t-esc="r.project"/><td t-esc="r.vendor"/>
+                      <td><t t-esc="this.number(r.requested)"/> <t t-esc="r.unit"/></td><td><t t-esc="this.number(r.available)"/> <t t-esc="r.unit"/></td><td t-esc="r.exposure ? this.money(r.exposure) : '—'"/>
+                    </tr></tbody>
+                  </table></div>
+                </t>
+              </section>
+            </t>
+          </t>
+        </main>
+      </div>
+    </div>
+  </t>
+</templates>

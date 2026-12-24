@@ -1,0 +1,38 @@
+.o_sw_center {
+    background: var(--o-view-background-color, var(--body-bg));
+    font-variant-numeric: tabular-nums;
+    main { max-width: 1680px; margin: auto; padding: clamp(12px, 2vw, 36px); }
+    h1 { font-size: 1.65rem; font-weight: 650; }
+    h2 { font-size: 1.18rem; font-weight: 600; margin: 0; }
+    header, .sw_task { display:flex; align-items:center; justify-content:space-between; gap: .5rem; flex-wrap:wrap; }
+    header { margin-bottom: .65rem; }
+    .sw_filters, .sw_cards, .sw_pair { display:grid; gap:12px; margin: 16px 0; }
+    .sw_filters { grid-template-columns: repeat(auto-fit,minmax(155px,1fr)); }
+    label { min-width:0; font-size:.9rem; }
+    select { margin-top: 5px; }
+    .sw_cards { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    section, .sw_cards button {
+        background:var(--o-view-background-color, transparent);
+        padding: 16px; border-radius:10px; border:1px solid var(--border-color, #8495ad55);
+        min-width:0;
+    }
+    section + section { margin-top:16px; }
+    .sw_pair { grid-template-columns: 1.3fr 1fr; }
+    .sw_pair section { margin:0; }
+    .sw_cards button { text-align:start; color:inherit; border-top:3px solid var(--accent,#3874bf); overflow-wrap:anywhere; }
+    .sw_cards strong { display:block; margin-top:6px; font-size:clamp(1.12rem,1.5vw,1.65rem); }
+    .sw_certified, .sw_available { --accent:#198568; }
+    .sw_protected, .sw_gap { --accent:#c28123; }
+    .sw_net { --accent:#445999; }
+    .sw_task { width:100%; padding:8px; border:0; background:transparent; color:inherit; border-bottom:1px solid #8394aa33; }
+    .sw_cards button:hover, .sw_task:hover { background:#4685cf12; }
+    button:focus-visible { outline:3px solid #508bdf; outline-offset:2px; }
+    .sw_bar { margin:12px 0; }
+    .sw_bar div { background:#8394aa22; border-radius:6px; overflow:hidden; }
+    .sw_bar i { display:block; height:8px; background:var(--accent,#3874bf); }
+    table { white-space:nowrap; margin:10px 0 0; text-align:end; }
+    th:first-child, td:first-child { text-align:start; }
+    @media(max-width:1050px) { .sw_cards {grid-template-columns:repeat(2,minmax(0,1fr));} }
+    @media(max-width:760px) { .sw_pair {grid-template-columns:1fr;} .sw_cards button {padding:10px;} }
+    @media(max-width:420px) { .sw_cards {grid-template-columns:1fr;} }
+}

@@ -4,3 +4,5 @@ from . import test_certificate
 
 from . import test_claim
 from . import test_billing
+
+from . import test_reporting

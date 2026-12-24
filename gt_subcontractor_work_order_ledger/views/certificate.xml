@@ -30,6 +30,8 @@
         <field name="vendor_id"/>
         <field name="project_id"/>
         <field name="reviewer_id"/>
+        <filter name="correction" string="Corrections" domain="[('certificate_type','=','correction')]"/>
+        <filter name="mine" string="My pending reviews" domain="[('reviewer_id','=',uid),('state','=','submitted')]"/>
         <filter name="pending" string="Pending" domain="[('state','=','submitted')]"/>
         <filter name="approved" string="Certified" domain="[('state','=','certified')]"/>
         <separator/>
@@ -167,9 +169,11 @@
     <field name="name">gt.swol.certificate.line.event_list</field>
     <field name="model">gt.swol.certificate.line</field>
     <field name="arch" type="xml">
-      <list create="false" edit="false" delete="false" decoration-danger="certified_delta_qty &lt; 0">
+      <list create="false" edit="false" delete="false" default_order="approval_date, work_package_id, certification_sequence, id" decoration-danger="certified_delta_qty &lt; 0">
         <field name="work_package_id"/>
         <field name="certification_sequence"/>
+        <field name="measurement_reference"/>
+        <field name="corrected_certificate_line_id"/>
         <field name="certificate_id"/>
         <field name="certificate_type"/>
         <field name="measurement_date"/>

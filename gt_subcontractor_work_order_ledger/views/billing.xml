@@ -50,6 +50,9 @@
       <form create="false" delete="false" edit="false"><sheet>
         <group><field name="claim_id"/><field name="generation"/><field name="previous_id"/><field name="reason"/>
           <field name="create_uid"/><field name="create_date"/><field name="bill_id"/><field name="status"/></group>
+        <group string="Credit reconciliation"><field name="currency_id"/><field name="gross"/>
+          <field name="credited"/><field name="net"/><field name="replacement"/></group>
+        <field name="reconciliation" readonly="1"/>
         <field name="move_ids"><list><field name="ref"/><field name="move_type"/><field name="state"/>
           <field name="amount_untaxed"/><field name="amount_tax"/><field name="amount_total"/>
           <field name="amount_residual"/><field name="payment_state"/><field name="swol_reason"/>

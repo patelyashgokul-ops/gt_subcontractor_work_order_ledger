@@ -1,0 +1,280 @@
+<odoo>
+  <record id="ledger_paper" model="report.paperformat">
+    <field name="name">Subcontract documents</field>
+    <field name="format">A4</field><field name="orientation">Landscape</field>
+    <field name="margin_top">36</field><field name="header_spacing">30</field>
+    <field name="margin_bottom">18</field><field name="margin_left">10</field><field name="margin_right">10</field>
+    <field name="dpi">90</field>
+  </record>
+  <record id="print_certificate" model="ir.actions.report">
+    <field name="name">Completion Certificate</field>
+    <field name="model">gt.swol.certificate</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">gt_subcontractor_work_order_ledger.certificate_pdf</field>
+    <field name="paperformat_id" ref="ledger_paper"/>
+    <field name="binding_model_id" ref="model_gt_swol_certificate"/>
+    <field name="group_ids" eval="[(4, ref('group_reader'))]"/>
+  </record>
+  <template id="certificate_pdf">
+    <t t-call="web.html_container">
+      <t t-foreach="docs" t-as="o">
+        <t t-call="web.external_layout">
+          <div class="page sw_doc">
+            <h2>COMPLETION CERTIFICATE · <span t-field="o.name"/></h2>
+            <t t-call="gt_subcontractor_work_order_ledger.document_header"/>
+            <p><b>Type </b><span t-field="o.certificate_type"/> · <b>Work order </b><span t-field="o.work_order_id"/> · <b>Measured </b><span t-field="o.measurement_date"/> · <b>From </b><span t-field="o.period_start"/> · <b>Through </b><span t-field="o.period_end"/></p>
+            <t t-if="o.line_ids">
+              <h4>Measurement register</h4>
+              <table><thead><tr><th>Package</th><th>Measurement</th><th>Unit</th><th>Contract</th><th>Previous</th><th>Measured</th><th>Approved</th><th>Signed change</th><th>Rate</th><th>Untaxed</th></tr></thead>
+                <tbody><tr t-foreach="o.line_ids" t-as="l">
+                  <td><span t-field="l.work_package_id.package_code"/><br/><span t-field="l.description"/></td>
+                  <td><span t-field="l.measurement_reference"/></td>
+                  <td><span t-field="l.uom_id"/></td>
+                  <td><span t-field="l.contracted_qty"/></td>
+                  <td><span t-field="l.baseline_qty"/></td>
+                  <td><span t-field="l.cumulative_measured_qty"/></td>
+                  <td><span t-field="l.approved_cumulative_qty"/></td>
+                  <td><span t-field="l.certified_delta_qty"/></td>
+                  <td><span t-field="l.agreed_rate"/></td>
+                  <td><span t-field="l.certified_delta_amount"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <h4>Total certified · <span t-field="o.certificate_amount_untaxed"/></h4>
+            <p t-if="o.corrected_certificate_id">Correction of <span t-field="o.corrected_certificate_id"/> · <span t-field="o.correction_reason"/></p>
+            <t t-foreach="o.line_ids" t-as="l"><p t-if="l.engineer_notes or l.reviewer_notes"><span t-field="l.measurement_reference"/> · Engineer <span t-field="l.engineer_notes"/> · Reviewer <span t-field="l.reviewer_notes"/></p></t>
+            <p t-field="o.notes"/>
+            <p><b>Prepared by </b><span t-field="o.prepared_by_id"/> · <b>Submitted by </b><span t-field="o.submitted_by_id"/> · <b>Certified by </b><span t-field="o.approved_by_id"/> · <b>Certified on </b><span t-field="o.approval_date"/></p>
+          </div>
+        </t>
+      </t>
+    </t>
+  </template>
+  <record id="print_claim" model="ir.actions.report">
+    <field name="name">Subcontractor Claim Reconciliation</field>
+    <field name="model">gt.swol.claim</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">gt_subcontractor_work_order_ledger.claim_pdf</field>
+    <field name="paperformat_id" ref="ledger_paper"/>
+    <field name="binding_model_id" ref="model_gt_swol_claim"/>
+    <field name="group_ids" eval="[(4, ref('group_reader'))]"/>
+  </record>
+  <template id="claim_pdf">
+    <t t-call="web.html_container">
+      <t t-foreach="docs" t-as="o">
+        <t t-call="web.external_layout">
+          <div class="page sw_doc">
+            <h2>SUBCONTRACTOR CLAIM RECONCILIATION · <span t-field="o.name"/></h2>
+            <t t-call="gt_subcontractor_work_order_ledger.document_header"/>
+            <p><b>Supplier claim </b><span t-field="o.claim_reference"/> · <b>Date </b><span t-field="o.claim_date"/> · <b>From </b><span t-field="o.period_start"/> · <b>Through </b><span t-field="o.period_end"/> · <b>Billing </b><span t-field="o.billing_status"/></p>
+            <p t-if="o.state == 'draft'">Draft estimate · No submitted baseline</p>
+            <t t-if="o.line_ids">
+              <h4>Claim quantities at submission</h4>
+              <table><thead><tr><th>Package</th><th>Unit</th><th>Contract</th><th>Certified</th><th>Protected before</th><th>Requested</th><th>Supplier rate</th><th>Agreed rate</th><th>Approved</th><th>Approved value</th><th>Excess</th></tr></thead>
+                <tbody><tr t-foreach="o.line_ids" t-as="l">
+                  <td><span t-field="l.work_package_id.package_code"/></td>
+                  <td><span t-field="l.uom_id"/></td>
+                  <td><span t-field="l.contracted_qty"/></td>
+                  <td><span t-field="l.effective_certified_qty"/></td>
+                  <td><span t-field="l.previously_allocated_qty"/></td>
+                  <td><span t-field="l.requested_qty"/></td>
+                  <td><span t-field="l.requested_rate"/></td>
+                  <td><span t-field="l.agreed_rate"/></td>
+                  <td><span t-field="l.approved_qty"/></td>
+                  <td><span t-field="l.approved_amount"/></td>
+                  <td><span t-field="l.excess_qty"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <p><b>Requested </b><span t-field="o.requested_amount"/> · <b>Historically approved </b><span t-field="o.approved_amount"/> · <b>Currently protected </b><span t-field="o.reserved_amount"/> · <b>Released </b><span t-field="o.released_amount"/> · <b>Credits </b><span t-field="o.posted_credits"/> · <b>Net posted </b><span t-field="o.net_billed"/></p>
+            <t t-if="o.allocation_ids">
+              <h4>Certificate allocations</h4>
+              <table><thead><tr><th>Certificate</th><th>Measurement</th><th>Package</th><th>Quantity</th><th>Amount</th><th>Status</th><th>Released</th><th>Reason</th></tr></thead>
+                <tbody><tr t-foreach="o.allocation_ids" t-as="l">
+                  <td><span t-field="l.certificate_id"/></td>
+                  <td><span t-field="l.measurement"/></td>
+                  <td><span t-field="l.work_package_id"/></td>
+                  <td><span t-field="l.allocated_qty"/></td>
+                  <td><span t-field="l.allocated_amount"/></td>
+                  <td><span t-field="l.reservation_state"/></td>
+                  <td><span t-field="l.released_at"/></td>
+                  <td><span t-field="l.release_reason"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <t t-set="attempts" t-value="history[o.id]"/>
+            <t t-if="attempts is None"><p>Accounting references restricted. Commercial amounts only.</p></t>
+            <t t-if="attempts">
+              <h4>Billing generations</h4>
+              <table><thead><tr><th>Claim</th><th>Generation</th><th>Supplier invoice</th><th>Vendor bill</th><th>Status</th><th>Posted</th><th>Credits</th><th>Net</th><th>Previous</th><th>Reason</th></tr></thead>
+                <tbody><tr t-foreach="attempts" t-as="l">
+                  <td><span t-field="l.claim_id"/></td>
+                  <td><span t-field="l.generation"/></td>
+                  <td><span t-field="l.reference"/></td>
+                  <td><span t-field="l.bill_id"/></td>
+                  <td><span t-field="l.status"/></td>
+                  <td><span t-field="l.gross"/></td>
+                  <td><span t-field="l.credited"/></td>
+                  <td><span t-field="l.net"/></td>
+                  <td><span t-field="l.previous_id"/></td>
+                  <td><span t-field="l.reason"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <p><b>Submitted </b><span t-field="o.submitted_by_id"/> · <b>Reviewed </b><span t-field="o.reviewed_by_id"/> · <b>Approved </b><span t-field="o.approved_by_id"/> · <b>Approval date </b><span t-field="o.approved_at"/></p>
+            <p t-if="o.rejection_reason">Rejection · <span t-field="o.rejection_reason"/></p>
+            <p t-if="o.cancellation_reason">Cancellation · <span t-field="o.cancelled_by_id"/> · <span t-field="o.cancellation_reason"/></p>
+          </div>
+        </t>
+      </t>
+    </t>
+  </template>
+  <record id="print_contract" model="ir.actions.report">
+    <field name="name">Subcontract Financial Ledger</field>
+    <field name="model">gt.swol.contract</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">gt_subcontractor_work_order_ledger.contract_pdf</field>
+    <field name="paperformat_id" ref="ledger_paper"/>
+    <field name="binding_model_id" ref="model_gt_swol_contract"/>
+    <field name="group_ids" eval="[(4, ref('group_reader'))]"/>
+  </record>
+  <template id="contract_pdf">
+    <t t-call="web.html_container">
+      <t t-foreach="docs" t-as="o">
+        <t t-call="web.external_layout">
+          <div class="page sw_doc">
+            <h2>SUBCONTRACT FINANCIAL LEDGER · <span t-field="o.name"/></h2>
+            <t t-call="gt_subcontractor_work_order_ledger.document_header"/>
+            <t t-set="h" t-value="history[o.id]"/>
+            <p>Current ledger position as generated on <span t-out="generated"/>.</p>
+            <p><b>Purchase </b><span t-field="o.purchase_order_id"/> · <b>Responsible </b><span t-field="o.responsible_id"/> · <b>Contract date </b><span t-field="o.contract_date"/></p>
+            <p t-if="o.state == 'draft'">Prepared scope · Production billing inactive</p>
+            <p t-if="h['broken']" style="color:#ac2530">Reconciliation required · <span t-out="', '.join(h['broken'].mapped('package_code'))"/></p>
+            <t t-if="o">
+              <h4>Commercial position</h4>
+              <table><thead><tr><th>Contracted</th><th>Certified</th><th>Protected</th><th>Available</th><th>Pending requests</th><th>Draft bills</th></tr></thead>
+                <tbody><tr t-foreach="o" t-as="l">
+                  <td><span t-field="l.contract_amount_untaxed"/></td>
+                  <td><span t-field="l.certified_amount_untaxed"/></td>
+                  <td><span t-field="l.protected_reserved_amount"/></td>
+                  <td><span t-field="l.available_certified_amount"/></td>
+                  <td><span t-field="l.pending_requested_amount"/></td>
+                  <td><span t-field="l.draft_billed"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <t t-if="o">
+              <h4>Managed billing</h4>
+              <table><thead><tr><th>Gross posted</th><th>Posted credits</th><th>Net posted</th><th>Protected less net billed</th><th>Certified less net billed</th></tr></thead>
+                <tbody><tr t-foreach="o" t-as="l">
+                  <td><span t-field="l.gross_billed"/></td>
+                  <td><span t-field="l.posted_credits"/></td>
+                  <td><span t-field="l.net_billed"/></td>
+                  <td><span t-field="l.protected_gap"/></td>
+                  <td><span t-field="l.certified_gap"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <t t-if="h['packages']">
+              <h4>Work packages</h4>
+              <table><thead><tr><th>Code</th><th>Description</th><th>Unit</th><th>Contract</th><th>Certified</th><th>Protected</th><th>Available</th><th>Net billed</th><th>Contract value</th><th>Certified value</th><th>Protected value</th><th>Available value</th><th>Net value</th></tr></thead>
+                <tbody><tr t-foreach="h['packages']" t-as="l">
+                  <td><span t-field="l.package_code"/></td>
+                  <td><span t-field="l.name"/></td>
+                  <td><span t-field="l.uom_id"/></td>
+                  <td><span t-field="l.contracted_qty"/></td>
+                  <td><span t-field="l.effective_certified_qty"/></td>
+                  <td><span t-field="l.protected_allocated_qty"/></td>
+                  <td><span t-field="l.available_claim_qty"/></td>
+                  <td><span t-field="l.net_qty"/></td>
+                  <td><span t-field="l.amount_untaxed"/></td>
+                  <td><span t-field="l.certified_amount_untaxed"/></td>
+                  <td><span t-field="l.protected_reserved_amount"/></td>
+                  <td><span t-field="l.available_certified_amount"/></td>
+                  <td><span t-field="l.net_billed"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <t t-if="h['events']">
+              <h4>Certification history</h4>
+              <table><thead><tr><th>Certificate</th><th>Approved</th><th>Package</th><th>Measurement</th><th>Type</th><th>Signed change</th><th>Amount</th></tr></thead>
+                <tbody><tr t-foreach="h['events']" t-as="l">
+                  <td><span t-field="l.certificate_id"/></td>
+                  <td><span t-field="l.approval_date"/></td>
+                  <td><span t-field="l.work_package_id"/></td>
+                  <td><span t-field="l.measurement_reference"/></td>
+                  <td><span t-field="l.certificate_type"/></td>
+                  <td><span t-field="l.certified_delta_qty"/></td>
+                  <td><span t-field="l.certified_delta_amount"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <t t-if="h['claims']">
+              <h4>Claim history</h4>
+              <table><thead><tr><th>Claim</th><th>Supplier reference</th><th>Approved on</th><th>Approved</th><th>Released</th><th>Protected</th><th>State</th></tr></thead>
+                <tbody><tr t-foreach="h['claims']" t-as="l">
+                  <td><span t-field="l.name"/></td>
+                  <td><span t-field="l.claim_reference"/></td>
+                  <td><span t-field="l.approved_at"/></td>
+                  <td><span t-field="l.approved_amount"/></td>
+                  <td><span t-field="l.released_amount"/></td>
+                  <td><span t-field="l.reserved_amount"/></td>
+                  <td><span t-field="l.state"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <t t-set="attempts" t-value="h['attempts']"/>
+            <t t-if="attempts is None"><p>Accounting references restricted. Commercial amounts only.</p></t>
+            <t t-if="attempts">
+              <h4>Billing generations</h4>
+              <table><thead><tr><th>Claim</th><th>Generation</th><th>Supplier invoice</th><th>Vendor bill</th><th>Status</th><th>Posted</th><th>Credits</th><th>Net</th><th>Previous</th><th>Reason</th></tr></thead>
+                <tbody><tr t-foreach="attempts" t-as="l">
+                  <td><span t-field="l.claim_id"/></td>
+                  <td><span t-field="l.generation"/></td>
+                  <td><span t-field="l.reference"/></td>
+                  <td><span t-field="l.bill_id"/></td>
+                  <td><span t-field="l.status"/></td>
+                  <td><span t-field="l.gross"/></td>
+                  <td><span t-field="l.credited"/></td>
+                  <td><span t-field="l.net"/></td>
+                  <td><span t-field="l.previous_id"/></td>
+                  <td><span t-field="l.reason"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <t t-if="h['issues']">
+              <h4>Open exceptions</h4>
+              <table><thead><tr><th>Claim</th><th>Type</th><th>Severity</th><th>Description</th><th>Potential exposure</th></tr></thead>
+                <tbody><tr t-foreach="h['issues']" t-as="l">
+                  <td><span t-field="l.claim_id"/></td>
+                  <td><span t-field="l.exception_type"/></td>
+                  <td><span t-field="l.severity"/></td>
+                  <td><span t-field="l.description"/></td>
+                  <td><span t-field="l.exposure_amount"/></td>
+                </tr></tbody>
+              </table>
+            </t>
+            <p>Credits do not release protected quantities. Exception exposures may overlap.</p>
+          </div>
+        </t>
+      </t>
+    </t>
+  </template>
+  <template id="document_header">
+    <style>
+      .sw_doc {font-size:13px;color:#203955;word-wrap:break-word}
+      .sw_doc h2 {font-size:21px;font-weight:bold;color:#18497a}
+      .sw_doc h4 {font-size:15px;color:#12645d;margin:15px 0 5px;page-break-after:avoid}
+      .sw_doc p {margin:6px 0}
+      .sw_doc table {width:100%;font-size:12px;border-collapse:collapse}
+      .sw_doc thead {display:table-header-group}
+      .sw_doc th {background:#e5eff8;font-weight:bold}
+      .sw_doc tr {page-break-inside:avoid}
+      .sw_doc td,.sw_doc th {padding:6px 4px;border-bottom:1px solid #cbd9e7;text-align:right;max-width:220px;white-space:normal}
+      .sw_doc td:first-child,.sw_doc th:first-child,.sw_doc td:nth-child(2) {text-align:left}
+      .sw_doc .oe_currency_value {white-space:nowrap}
+    </style>
+    <p><span t-field="o.company_id"/> · <span t-field="o.project_id"/> · <span t-field="o.vendor_id"/> · <b><span t-field="o.state"/></b> · Untaxed <span t-field="o.currency_id"/></p>
+    <p t-if="o._name != 'gt.swol.contract'">Subcontract <span t-field="o.contract_id"/></p>
+  </template>
+</odoo>

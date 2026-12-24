@@ -11,8 +11,8 @@ class Ledger(models.AbstractModel):
     draft_billed = fields.Monetary(compute="_financials")
     posted_credits = fields.Monetary(compute="_financials")
     net_billed = fields.Monetary(compute="_financials")
-    certified_gap = fields.Monetary(compute="_financials")
-    protected_gap = fields.Monetary(compute="_financials")
+    certified_gap = fields.Monetary(string="Certified less net billed", compute="_financials")
+    protected_gap = fields.Monetary(string="Protected less net billed", compute="_financials")
     awaiting_billing = fields.Integer(compute="_financials")
 
     def _financials(self):
@@ -36,6 +36,11 @@ class Ledger(models.AbstractModel):
                 values[1] += amount
         claims = self.env["gt.swol.claim.line"].with_context(active_test=False).search([
             (key, "in", self.ids), ("state", "=", "approved")])
+        ready = set(claims.claim_id._ready().ids)
+        waiting = {}
+        for line in claims:
+            if line.claim_id.id in ready:
+                waiting.setdefault(line[key].id, set()).add(line.claim_id.id)
         for rec in self:
             draft, rec.draft_billed = stats.get((rec.id, "draft", "in_invoice"), (0, 0))
             gross, rec.gross_billed = stats.get((rec.id, "posted", "in_invoice"), (0, 0))
@@ -43,8 +48,7 @@ class Ledger(models.AbstractModel):
             rec.net_billed = rec.gross_billed - rec.posted_credits
             rec.certified_gap = rec.certified_amount_untaxed - rec.net_billed
             rec.protected_gap = rec.protected_reserved_amount - rec.net_billed
-            rec.awaiting_billing = len(claims.filtered(lambda l: l[key] == rec).claim_id.filtered(
-                lambda c: c.billing_status in ("none", "cancel")))
+            rec.awaiting_billing = len(waiting.get(rec.id, ()))
             if key == "work_package_id":
                 rec.draft_qty = draft
                 rec.gross_qty = gross

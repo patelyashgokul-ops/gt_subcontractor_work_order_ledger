@@ -1,6 +1,6 @@
 {
     "name": "Subcontractor Work Order Ledger",
-    "version": "20.0.4.0.0",
+    "version": "20.0.5.0.0",
     "author": "Golok Technology",
     "category": "Project",
     "license": "OPL-1",
@@ -24,7 +24,12 @@
         "views/certificate.xml",
         "views/claim.xml",
         "views/billing.xml",
+        "views/center_views.xml",
+        "report/reports.xml",
     ],
+    "assets": {
+        "web.assets_backend": ["gt_subcontractor_work_order_ledger/static/src/dashboard/*"],
+    },
     "application": True,
     "installable": True,
 }
