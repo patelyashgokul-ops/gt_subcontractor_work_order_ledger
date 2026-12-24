@@ -76,7 +76,6 @@ class TestReporting(LedgerCase):
     def test_access_and_reports(self):
         self.c.action_activate()
         self.b.active = False
-        self.c.active = False
         self.assertEqual(self.c.control_center(self.filters)["totals"]["certified"], 600000)
         for bad in ({"company": -1}, {"company": True}, {"project": -1}, {"vendor": -1}, {"currency": -1},
                     {"contract": -1}, {"state": "unknown"}, {"domain": []}, []):

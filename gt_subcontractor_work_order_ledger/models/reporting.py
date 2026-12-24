@@ -48,6 +48,9 @@ class Package(models.Model):
                  "protected_gap", "certified_gap")
     def _check_balance(self):
         for p in self:
+            if not p.currency_id:
+                p.discrepancy = False
+                continue
             compare = p.currency_id.compare_amounts
             c, r, n = p.certified_amount_untaxed, p.protected_reserved_amount, p.net_billed
             p.discrepancy = any((compare(p.amount_untaxed, c) < 0, compare(c, r) < 0,
