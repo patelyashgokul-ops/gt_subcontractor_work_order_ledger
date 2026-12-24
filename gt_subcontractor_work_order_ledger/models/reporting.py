@@ -3,9 +3,10 @@ from collections import Counter
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tools import format_date, format_datetime
+from odoo.tools import format_amount, format_date, format_datetime, formatLang
 
 from .foundation import MODULE
+
 
 
 AMOUNTS = dict(contracted="contract_amount_untaxed", certified="certified_amount_untaxed",
@@ -40,7 +41,7 @@ class Package(models.Model):
     _inherit = "gt.swol.work.package"
 
     discrepancy = fields.Boolean(compute="_check_balance", string="Reconciliation required")
-    lifecycle = fields.Selection(related="contract_id.state")
+    lifecycle = fields.Selection(related="contract_id.state", string="Agreement lifecycle")
 
     @api.depends("amount_untaxed", "certified_amount_untaxed", "protected_reserved_amount",
                  "net_billed", "available_certified_amount", "gross_billed", "posted_credits",
@@ -160,11 +161,15 @@ class Contract(models.Model):
                                                 order="detected_at desc, id desc")
         packages = env["gt.swol.work.package"].search(base + [("work_order_id.state", "=", "draft")])
         broken = packages.filtered("discrepancy")
-        queues = {
-            "certificates": env["gt.swol.certificate"].search(base + [("state", "=", "submitted")]),
+        queues = {}
+        certificates = env["gt.swol.certificate"]
+        if certificates.has_access("read") and (env.su or any(env.user.has_group(MODULE + "group_" + role)
+                                                             for role in ("manager", "engineer", "auditor"))):
+            queues["certificates"] = certificates.search(base + [("state", "=", "submitted")])
+        queues.update({
             "claims": claims.search(base + [("state", "=", "submitted")]),
             "blocked": issues.claim_id, "ready": ready,
-        }
+        })
         moves = env["account.move"]
         native = moves.has_access("read") and env["gt.swol.billing.attempt"].has_access("read")
         if native:
@@ -236,8 +241,6 @@ class Attempt(models.Model):
 
     @api.depends("status", "claim_id.billing_status", "claim_id.agreement_state", "move_ids.state")
     def _reconcile_lines(self):
-        from odoo.tools import format_amount, formatLang
-
         for attempt in self:
             bill = attempt.bill_id
             attempt.move_ids.check_access("read")

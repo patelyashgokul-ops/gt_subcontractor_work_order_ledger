@@ -60,7 +60,7 @@
         <sheet>
           <field name="can_edit" invisible="1"/>
           <field name="can_review" invisible="1"/>
-          <div class="alert alert-info" role="alert">Only activated agreements enforce dedicated service billing.</div>
+          <div class="alert alert-warning" role="alert" invisible="not corrected_certificate_id">Correction · Signed changes adjust the approved history. The original measurement remains on file.</div>
           <h1>
             <span invisible="id">New measurement</span>
             <field name="name" required="0" placeholder="New measurement" invisible="not id"/>

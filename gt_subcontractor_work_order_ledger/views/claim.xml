@@ -208,6 +208,7 @@
           <field name="reservation_state"/>
           <field name="released_qty"/>
           <field name="released_amount"/>
+          <field name="protected_qty"/><field name="protected_amount"/>
           <field name="claim_line_id"/>
           <field name="purchase_line_id"/>
           <field name="uom_id"/>
@@ -227,7 +228,9 @@
       <list create="false" edit="false" delete="false"><field name="claim_id"/>
           <field name="work_package_id"/>
           <field name="exception_type"/>
-          <field name="severity"/>
+          <field name="severity" widget="badge" decoration-danger="severity == 'blocking' and state == 'open'"/>
+          <field name="detected_at"/>
+          <field name="currency_id"/>
           <field name="requested_qty"/>
           <field name="available_qty"/>
           <field name="exposure_amount"/>
