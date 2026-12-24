@@ -1,4 +1,5 @@
-from odoo.exceptions import AccessError, ValidationError
+from odoo import Command
+from odoo.exceptions import ValidationError
 from odoo.tests import tagged
 
 from . import test_billing
@@ -110,4 +111,45 @@ class TestReporting(LedgerCase):
         rows = self.env["report." + MODULE + "contract_pdf"]._get_report_values(self.c.ids)["history"][self.c.id]
         self.assertEqual(rows["events"].mapped("certified_delta_qty"), [5000, -200])
         self.assertEqual(self.c.control_center(self.filters)["totals"]["available"], 576000)
+
+    def test_units_currency_and_export(self):
+        self.c.action_activate()
+        unit = self.env.ref("uom.product_uom_unit")
+        usd = self.env.ref("base.USD")
+        usd.active = True
+        for currency in (self.inr, usd):
+            product = self.env["product.product"].create(dict(
+                name="Inspection", type="service", company_id=self.company.id,
+                uom_id=unit.id, purchase_method="purchase"))
+            po = self.env["purchase.order"].create(dict(
+                company_id=self.company.id, partner_id=self.vendor.id, currency_id=currency.id))
+            line = self.env["purchase.order.line"].create(dict(
+                order_id=po.id, product_id=product.id, product_qty=10,
+                price_unit=30000, uom_id=unit.id, tax_ids=[Command.clear()]))
+            po.button_confirm()
+            contract = self.contract(purchase_order_id=po.id)
+            package = self.package(self.order(contract), purchase_line_id=line.id, name="=1+1")
+            contract.action_prepare()
+            contract.action_activate()
+            self.assertEqual(package.export_data(["name"])["datas"][0][0], "'=1+1")
+        result = self.c.control_center(dict(project=self.project.id, currency=self.inr.id))
+        self.assertEqual(result["project"][0]["completion"], 40)
+        self.assertEqual(result["vendor"][0]["contracted"], 1500000)
+        self.assertFalse(any("qty" in key for key in result["totals"]))
+        self.assertEqual(self.c.control_center(dict(currency=usd.id))["totals"]["contracted"], 300000)
+        self.denied(self.c.control_center, dict(currency=usd.id, contract=self.c.id))
+
+    def test_cancelled_draft_and_discrepancy(self):
+        self.c.action_activate()
+        self.first.action_create_bill()
+        self.first.action_cancel_bill("Supplier correction", self.file.id)
+        data = self.c.control_center(self.filters)
+        for key in ("draft", "gross", "net", "ready"):
+            self.assertEqual(data["totals"][key], 0)
+        # Simulate a bad commercial total only in the nonstored compute cache.
+        # No event, accounting document or commercial snapshot is changed.
+        self.p.amount_untaxed = 1
+        self.p._check_balance()
+        self.assertTrue(self.p.discrepancy)
+        self.assertEqual(self.p.certified_amount_untaxed, 600000)
 
