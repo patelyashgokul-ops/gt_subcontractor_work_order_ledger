@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from odoo import Command
 from odoo.exceptions import ValidationError
 from odoo.tests import tagged
@@ -152,4 +154,3 @@ class TestReporting(LedgerCase):
         self.p._check_balance()
         self.assertTrue(self.p.discrepancy)
         self.assertEqual(self.p.certified_amount_untaxed, 600000)
-
