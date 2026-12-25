@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+from lxml import etree
+
 from odoo import Command
 from odoo.exceptions import ValidationError
 from odoo.tests import tagged
@@ -10,6 +12,16 @@ from .common import LedgerCase, MODULE
 
 @tagged("post_install", "-at_install")
 class TestReporting(LedgerCase):
+    def test_evidence_metadata_generated_after_form_validation(self):
+        for view, metadata in (("certificate_form", ("digest",)), ("claim_form", ("name", "digest"))):
+            arch = etree.fromstring(self.env.ref(MODULE + view).arch_db.encode())
+            evidence, = arch.xpath("//field[@name='evidence_ids']/list")
+            for field in metadata:
+                node, = evidence.xpath("field[@name=$field]", field=field)
+                self.assertEqual(node.get("required"), "0", (view, field))
+            document, = evidence.xpath("field[@name='document']")
+            self.assertNotEqual(document.get("required"), "0")
+
     for method in ("draft", "approve", "review", "attach", "claim", "reserve", "submit", "upload", "release", "move"):
         locals()[method] = getattr(test_billing.TestBilling, method)
 

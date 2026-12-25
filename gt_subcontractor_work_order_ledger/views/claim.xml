@@ -133,7 +133,9 @@
             <page string="Evidence" groups="gt_subcontractor_work_order_ledger.group_accountant,gt_subcontractor_work_order_ledger.group_reviewer,gt_subcontractor_work_order_ledger.group_admin,gt_subcontractor_work_order_ledger.group_auditor">
               <field name="evidence_ids" readonly="state != 'draft'">
                 <list editable="bottom" delete="false">
-                  <field name="document" readonly="id"/><field name="name"/><field name="digest"/>
+                  <field name="document" readonly="id"/>
+                  <field name="name" required="0"/>
+                  <field name="digest" required="0"/>
                 </list>
               </field>
             </page>

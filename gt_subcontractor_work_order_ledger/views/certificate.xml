@@ -139,7 +139,7 @@
                   <field name="evidence_ids" readonly="parent.state == 'submitted'">
                     <list editable="bottom" delete="false">
                       <field name="document" readonly="id"/>
-                      <field name="digest" optional="hide"/>
+                      <field name="digest" optional="hide" required="0"/>
                     </list>
                   </field>
                 </form>
