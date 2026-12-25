@@ -49,10 +49,20 @@ class Move(models.Model):
     def _screen_unmanaged(self, synchronize=False):
         if self.sudo().reversed_entry_id.swol_attempt_id:
             blocked()
-        for move in self.filtered(lambda m: m.invoice_origin and m.move_type in ("in_invoice", "in_refund", "in_receipt")):
-            contracts = self.env["gt.swol.contract"].sudo().with_context(active_test=False).search([
-                ("company_id", "=", move.company_id.id), ("vendor_id.commercial_partner_id", "=", move.commercial_partner_id.id),
-                "|", ("purchase_order_id.name", "=", move.invoice_origin), ("name", "=", move.invoice_origin)])
+        for move in self.filtered(lambda m: (m.invoice_origin or m.ref) and m.move_type in (
+                "in_invoice", "in_refund", "in_receipt")):
+            # Buyers need no ledger permissions. Only disclose the generic refusal.
+            scope = [("company_id", "=", move.company_id.id),
+                     ("vendor_id.commercial_partner_id", "=", move.commercial_partner_id.id)]
+            contracts = self.env["gt.swol.contract"].sudo().with_context(active_test=False)
+            origins = [part.strip() for part in (move.invoice_origin or "").split(",") if part.strip()]
+            if origins:
+                contracts = contracts.search(scope + [
+                    "|", ("purchase_order_id.name", "in", origins), ("name", "in", origins)])
+            reference = " ".join((move.ref or "").split()).casefold()
+            claims = self.env["gt.swol.claim"].sudo().with_context(active_test=False).search(scope + [
+                "|", ("name", "in", origins), ("normalized_claim_reference", "=", reference)])
+            contracts |= claims.contract_id
             if contracts:
                 serialize(contracts.work_order_ids.package_ids.product_id)
                 if contracts.enrollment_ids:
@@ -80,7 +90,8 @@ class Move(models.Model):
                     "is_manually_modified", "sending_data", "needed_terms_dirty"}:
                 blocked()
         result = super().write(vals)
-        if not internal(self) and {"move_type", "company_id", "reversed_entry_id", "invoice_origin", "invoice_line_ids", "line_ids"} & vals.keys():
+        if not internal(self) and {"move_type", "company_id", "partner_id", "ref", "reversed_entry_id",
+                                   "invoice_origin", "invoice_line_ids", "line_ids"} & vals.keys():
             self._screen_unmanaged(synchronize="move_type" in vals)
         return result
 
