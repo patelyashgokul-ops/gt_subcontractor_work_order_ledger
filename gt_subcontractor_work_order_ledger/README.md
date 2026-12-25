@@ -1,6 +1,53 @@
 # Subcontractor Work Order Ledger
 
-Odoo 20 Community · Phase 5
+Odoo 20 Community only · Golok Technology · [Support](mailto:patelyash.gokul@gmail.com)
+
+Track the work certified on site, reserve it against supplier claims and reconcile
+native bills and credits without counting the same work twice.
+
+## First agreement
+
+1. Place `gt_subcontractor_work_order_ledger` on the addons path, restart Odoo,
+   update the Apps list and install **Subcontractor Work Order Ledger**. Configure
+   the company chart, payable and expense accounts, purchase journal, tax rules
+   and document layout. Check PDF rendering before production use.
+2. Assign company and project access in Settings → Users. Give the Work Order
+   Officer purchase access, the Site Engineer and Project Manager access to the
+   underlying project and purchase, and the Subcontract Accountant native billing
+   rights. Use a separate Claim Reviewer. The Subcontract Administrator handles
+   enrollment and releases. The Auditor reads records within permitted companies.
+   Keep preparers and approvers separate even for administrators.
+3. Create a new company-specific service product with purchase enabled and bill
+   control on ordered quantities. Confirm a dedicated PO with a line for each
+   work package. In Subcontractor Ledger create an agreement for that vendor,
+   project and PO. Create work orders, then select each purchase line once in a
+   package and assign a unique code. Check coverage and prepare the scope.
+4. Activate a clean agreement before normal site work. You may also certify and
+   reserve against prepared scope before activation. Resolve any prior billing
+   first. The module does not migrate earlier transactions. Follow the certification
+   and claim steps below. Payments remain a separate native accounting action.
+
+## Troubleshooting
+
+| Symptom | Resolution |
+|---|---|
+| Activation fails | Check the active company, administrator and native rights, ordered service policy, expense and payable accounts, journal and complete PO coverage. Inspect drafts, cancelled moves and credits as well as posted bills. Use a genuinely new dedicated service and PO for new work if history or another enrollment exists. |
+| Measurement or claim cannot be submitted | Check dates, reviewer and named evidence. Add a corrected file separately. Search archived records for matching references before entering a new document. |
+| Stale baseline or insufficient capacity | Refresh, review intervening events and submit again through the permitted workflow. A correction must leave enough quantity and value for all protected allocations. |
+| Claim blocked | Review the exception, return it with reasons and correct the requested rate or quantity. Revalidate and resubmit. Wait for independent certification of additional work. |
+| PO or manual bill blocked | Open the approved claim. Use its existing bill or generate it once. Check the vendor, purchase origin and supplier reference. |
+| Posting, credit or replacement fails | Check access, period locks, taxes and source accounts. Credit only the outstanding original quantity and value. Cancel a never-posted draft through the claim or fully reverse a posted bill before replacement. Posted history prevents releasing the physical reservation. |
+| Missing balances or access denied | Select the document company and currency, check filters and ask your administrator to verify company membership, role and native rights. Use matching company records throughout. |
+| PDF unavailable | Ask the server administrator to verify the report engine, renderer path, report URL and access to the underlying records. |
+
+## Data retention
+
+Back up the database and filestore together and preserve required documents
+before uninstalling. Uninstall removes custom records, controls and links.
+Keep an installation with financial history available for audit. Do not uninstall
+to resolve a blocked transaction. Application controls cannot prevent direct
+database administrator changes or reliably identify deliberately concealed bills
+using unrelated accounts, products and references.
 
 Preparing scope does not activate billing. Only explicitly enrolled agreements control supplier billing.
 Install with Project, Purchase, Accounting and Mail. Assign ledger roles separately
