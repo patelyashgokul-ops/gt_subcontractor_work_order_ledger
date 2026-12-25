@@ -5,6 +5,8 @@
     "category": "Project",
     "license": "OPL-1",
     "support": "patelyash.gokul@gmail.com",
+    "images": ["static/description/banner.gif"],
+    "live_test_url": "https://mail.google.com/mail/?view=cm&fs=1&to=patelyash.gokul%40gmail.com&su=Schedule%20Demo%20-%20Subcontractor%20Work%20Order%20Ledger",
     "price": 149,
     "currency": "USD",
     "summary": "Certify subcontract work, reserve claims and reconcile vendor bills",
