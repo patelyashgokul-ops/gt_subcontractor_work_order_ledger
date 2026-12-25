@@ -428,7 +428,10 @@ class TestBilling(LedgerCase):
         c = self.first
         wizard = self.env["gt.swol.billing.request"].create(dict(operation="bill", claim_id=c.id,
             reference="Invoice  A", document=dict(filename="Invoice.txt", content="c2l0ZQ==")))
+        wizard.invalidate_recordset()
+        self.assertEqual(wizard.document.filename, "Invoice.txt")
         m = self.move(wizard.action_apply())
+        self.assertEqual(m.swol_evidence_id.name, "Invoice.txt")
         self.assertEqual(m.swol_reference, "invoice a")
         self.assertEqual(m.ref, "Invoice  A")
         self.assertEqual(c.claim_reference, "RA-001")

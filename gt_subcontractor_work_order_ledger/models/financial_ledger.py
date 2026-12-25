@@ -105,7 +105,9 @@ class Request(models.TransientModel):
     quantity = fields.Float(digits="Product Unit")
     reference = fields.Char()
     reason = fields.Text()
-    document = fields.Binary(attachment=False)
+    # Confirmation runs in a separate request. A bytea column loses the
+    # original filename required by the protected evidence workflow.
+    document = fields.Binary(attachment=True)
 
     def action_apply(self):
         self.ensure_one()
