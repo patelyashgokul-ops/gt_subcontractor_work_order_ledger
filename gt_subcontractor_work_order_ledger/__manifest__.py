@@ -1,14 +1,16 @@
 {
     "name": "Subcontractor Work Order Ledger",
-    "version": "20.0.5.0.0",
+    "version": "20.0.6.0.0",
     "author": "Golok Technology",
     "category": "Project",
     "license": "OPL-1",
     "support": "patelyash.gokul@gmail.com",
     "price": 149,
     "currency": "USD",
-    "summary": "Certify subcontract work and reserve incremental supplier claims",
-    "description": "Frozen purchase scope, site evidence and approved certification history. Controlled subcontract billing and supplier credits.",
+    "summary": "Certify subcontract work, reserve claims and reconcile vendor bills",
+    "description": "Freeze purchase scope, certify measured work and allocate claims to certificates. "
+                   "Control vendor bills, credits and replacements. Review balances by project and "
+                   "subcontractor in the dashboard, ledger and three printable reports.",
     "depends": ["project", "purchase", "account", "mail"],
     "data": [
         "security/subcontract_security.xml",

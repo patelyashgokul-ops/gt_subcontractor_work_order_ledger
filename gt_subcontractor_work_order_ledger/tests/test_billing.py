@@ -121,6 +121,39 @@ class TestBilling(LedgerCase):
         self.quantity(self.p.gross_qty, 8000)
         self.quantity(self.p.credited_qty, 3000)
 
+    def test_identifiable_manual_bill(self):
+        self.c.action_activate()
+        moves = self.env["account.move"]
+        for vals in (dict(ref="  ra-001 "), dict(invoice_origin=self.first.name),
+                     dict(invoice_origin="Other, " + self.po.name)):
+            with self.subTest(vals=vals), self.assertRaises(ValidationError):
+                moves.create(dict(move_type="in_invoice", partner_id=self.vendor.id, **vals))
+        draft = moves.create(dict(move_type="in_invoice", partner_id=self.vendor.id, ref="Independent"))
+        with self.assertRaises(ValidationError):
+            draft.write({"ref": "RA-001"})
+        self.assertEqual(draft.ref, "Independent")
+
+    def test_correction_floor_across_generations(self):
+        self.c.action_activate()
+        claim = self.first
+        self.reserve(self.claim("RA-002", 1500))
+        def check_floor(stage):
+            with self.subTest(stage=stage), self.assertRaisesRegex(ValidationError, "protected claim"):
+                self.draft(stage, 4300, self.b).action_submit()
+            self.quantity(self.p.protected_allocated_qty, 4500)
+            self.quantity(self.p.effective_certified_qty, 5000)
+
+        check_floor("approved")
+        bill = self.move(claim.action_create_bill())
+        check_floor("draft")
+        bill.action_post()
+        check_floor("posted")
+        for ref, qty in (("partial", 500), ("full", 2500)):
+            self.move(claim.action_credit(ref, "Survey", self.file.id, bill.invoice_line_ids.id, qty)).action_post()
+            check_floor(ref)
+        self.move(claim.action_replace_bill("NEW", "Reissue", self.file.id)).action_post()
+        check_floor("replacement")
+
     def test_controls(self):
         self.denied(self.allowed(self.c, self.manager).action_activate)
         self.c.action_activate()

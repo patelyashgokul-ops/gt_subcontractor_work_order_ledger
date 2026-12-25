@@ -1,5 +1,6 @@
 <odoo>
-  <menuitem id="menu_ledger" name="Subcontractor Ledger" groups="group_reader" sequence="55"/>
+  <menuitem id="menu_ledger" name="Subcontractor Ledger" groups="group_reader" sequence="55"
+            web_icon="gt_subcontractor_work_order_ledger,static/description/icon.png"/>
   <menuitem id="menu_contract" parent="menu_ledger" action="action_contract" sequence="10"/>
   <menuitem id="menu_work_order" parent="menu_ledger" action="action_work_order" sequence="11"/>
   <menuitem id="menu_work_package" parent="menu_ledger" action="action_work_package" sequence="12"/>
