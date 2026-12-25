@@ -99,7 +99,7 @@
                   <field name="previous_certified_qty" string="Previous"/>
                   <field name="cumulative_measured_qty" string="Measured"/>
                   <field name="incremental_measured_qty" optional="hide"/>
-                  <field name="approved_cumulative_qty" string="Accepted"/>
+                  <field name="approved_cumulative_qty" string="Accepted" readonly="parent.state != 'submitted'"/>
                   <field name="certified_delta_qty" string="Delta"/>
                   <field name="uom_id" optional="hide"/>
                   <field name="agreed_rate" optional="hide"/>
