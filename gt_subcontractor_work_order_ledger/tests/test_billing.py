@@ -121,6 +121,30 @@ class TestBilling(LedgerCase):
         self.quantity(self.p.gross_qty, 8000)
         self.quantity(self.p.credited_qty, 3000)
 
+    def test_protected_imports(self):
+        self.c.action_activate()
+        bill = self.move(self.first.action_create_bill())
+        for record, field, value in (
+            (self.c, "contract_reference", "Changed"),
+            (self.o, "title", "Changed"),
+            (self.p, "agreed_rate", "135"),
+            (self.line, "product_qty", "20000"),
+            (self.b.line_ids, "cumulative_measured_qty", "6000"),
+            (self.first.line_ids, "requested_qty", "4000"),
+            (self.first.allocation_ids, "allocated_qty", "1"),
+            (bill, "ref", "Changed"),
+            (bill.invoice_line_ids, "price_unit", "1"),
+            (self.file, "name", "Changed"),
+        ):
+            with self.subTest(model=record._name, field=field):
+                before = record[field]
+                result = record.browse().with_context(import_file=True).load(
+                    [".id", field], [[str(record.id), value]])
+                self.assertFalse(result["ids"])
+                self.assertTrue(any(m["type"] == "error" for m in result["messages"]))
+                record.invalidate_recordset()
+                self.assertEqual(record[field], before)
+
     def test_identifiable_manual_bill(self):
         self.c.action_activate()
         moves = self.env["account.move"]

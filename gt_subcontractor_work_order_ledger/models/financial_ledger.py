@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 from .enrollment import financial_access
@@ -15,6 +15,8 @@ class Ledger(models.AbstractModel):
     protected_gap = fields.Monetary(string="Protected less net billed", compute="_financials")
     awaiting_billing = fields.Integer(compute="_awaiting_billing")
 
+    @api.depends(lambda self: ["state" if self._name == "gt.swol.contract" else "contract_id.state"])
+    @api.depends_context("uid", "company")
     def _awaiting_billing(self):
         # Only forms requesting the count need the full billing preflight.
         # The dashboard already calculates eligibility for its own queue.

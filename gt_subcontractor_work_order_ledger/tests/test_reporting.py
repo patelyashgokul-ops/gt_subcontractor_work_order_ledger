@@ -37,6 +37,26 @@ class TestReporting(LedgerCase):
             contract_id=self.c.id, document=dict(filename="supplier.txt", content="c2l0ZQ==")))
         self.filters = dict(company=self.company.id, currency=self.inr.id, contract=self.c.id)
 
+    def test_billing_count_and_ledger_reads(self):
+        def check(expected):
+            for scope in (self.c, self.o, self.p):
+                self.assertEqual(scope.awaiting_billing, expected, scope._name)
+
+        check(0)
+        self.c.action_activate()
+        with patch.object(type(self.first), "_ready", side_effect=AssertionError("Unexpected preflight")):
+            for scope in (self.c, self.o, self.p):
+                self.assertEqual(scope.net_billed, 0)
+        check(1)
+        self.c.action_hold()
+        check(0)
+        self.c.action_resume()
+        check(1)
+        self.first.action_create_bill()
+        check(0)
+        self.first.action_cancel_bill("Reissue required", self.file.id)
+        check(0)
+
     def test_position(self):
         center = self.c.control_center
         self.assertEqual(center(self.filters)["prepared"], 1)
