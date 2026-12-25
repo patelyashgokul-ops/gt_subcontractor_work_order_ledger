@@ -314,8 +314,8 @@ Native Odoo handles exchange rates, payment registration and settlement.
   for reservations, available_certified_amount and available_claim_qty for
   capacity. Include archived documents and corrections.
 - pending_claim_count and pending_requested_amount summarize submissions.
-  awaiting_billing counts distinct approvals without a current bill or with
-  cancelled drafts. Use claim billing_status for fully credited cases.
+  awaiting_billing counts distinct approvals eligible for their first bill.
+  Cancelled drafts and fully credited bills require the replacement workflow.
 - gt.swol.billing.attempt orders generations by claim and generation.
   Follow bill_id, previous_id and move_ids. Each commercial account.move.line
   links swol_claim_line_id, its allocation_ids, swol_package_id and
